@@ -1,0 +1,9 @@
+Clean Your Mac
+
+Running in non-interactive mode
+
+======================================================================
+Cleanup complete
+Removed: 4.80GB · 440 items
+Free space: 22.83GB
+======================================================================

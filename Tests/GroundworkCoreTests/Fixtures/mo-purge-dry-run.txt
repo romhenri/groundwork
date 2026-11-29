@@ -1,0 +1,14 @@
+○ DRY RUN MODE, No project artifacts will be removed
+
+Purge Project Artifacts
+
+✓ [DRY RUN] ~/Work/ml-search/.venv, 1.28GB
+✓ [DRY RUN] ~/Dev/website/.next, 126.5MB
+✓ [DRY RUN] ~/Work/shop/backend/.venv, 86.4MB
+
+
+======================================================================
+Dry run complete - no changes made
+Would free approximately: 1.49GB | Items: 3 | Free: 18.03GB
+======================================================================
+

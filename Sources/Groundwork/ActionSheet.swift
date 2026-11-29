@@ -49,7 +49,7 @@ struct ActionSheet: View {
                     .keyboardShortcut(.defaultAction).tint(.danger)
             }
         case .finished(let summary):
-            Label(summary, systemImage: "checkmark.circle.fill").foregroundStyle(Color.success)
+            FinishedBanner(summary: summary, freedSpace: summary.contains(" freed in "))
             buttons { Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
         case .failed(let message):
             Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(Color.danger)
@@ -83,5 +83,34 @@ struct CommandBox: View {
         .padding(10)
         .background(Color.consoleBackground, in: RoundedRectangle(cornerRadius: 6))
         .foregroundStyle(Color.clay)
+    }
+}
+
+/// The summary; after a cleanup a bar empties and the text counts in, unless Reduce Motion is on.
+private struct FinishedBanner: View {
+    let summary: String
+    let freedSpace: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var fill = 1.0
+    @State private var shown = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if freedSpace {
+                ProgressView(value: fill).tint(.success)
+            }
+            Label(freedSpace ? shown : summary, systemImage: "checkmark.circle.fill")
+                .foregroundStyle(Color.success)
+                .contentTransition(.numericText())
+        }
+        .onAppear {
+            guard freedSpace else { return }
+            if reduceMotion { fill = 0; shown = summary; return }
+            shown = summary.replacingOccurrences(of: #"[0-9][0-9.,]*"#, with: "0", options: .regularExpression)
+            withAnimation(.easeOut(duration: 0.9)) {
+                fill = 0
+                shown = summary
+            }
+        }
     }
 }

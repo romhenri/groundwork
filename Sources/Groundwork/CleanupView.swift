@@ -16,7 +16,9 @@ struct CleanupView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     HealthPanel()
+                    FreeUpSpace()
                     DiskMapView()
+                    CleanupHistory()
                     Text("Cleanup is powered by [Mole](https://github.com/tw93/Mole), run as your installed `mo`.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
@@ -156,3 +158,85 @@ private struct DiskMapView: View {
 }
 
 func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+
+/// What `mo clean` would recover per category, plus the clean / purge / installer actions.
+private struct FreeUpSpace: View {
+    @Environment(AppModel.self) private var model
+    @State private var categories: [CleanupCategory]?
+    @State private var installers: String??
+    @State private var checking = false
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Button("Clean caches and logs…") { model.perform(Mole.clean) }
+                    Button("Purge project artifacts…") { model.perform(Mole.purge) }
+                    Spacer()
+                    if checking { ProgressView().controlSize(.small) }
+                    Button("Check what can be freed") { Task { await check() } }.disabled(checking)
+                }
+                if let categories {
+                    if categories.isEmpty {
+                        Text("Nothing to clean.").foregroundStyle(.secondary)
+                    } else {
+                        let total = categories.reduce(0) { $0 + $1.bytes }
+                        Text("\(bytes(total)) can be freed.").font(.headline)
+                        ForEach(categories) { c in
+                            HStack {
+                                Text(c.name).frame(width: 200, alignment: .leading)
+                                GeometryReader { geo in
+                                    RoundedRectangle(cornerRadius: 3).fill(Color.success.opacity(0.7))
+                                        .frame(width: max(2, geo.size.width * CGFloat(c.bytes) / CGFloat(max(categories[0].bytes, 1))))
+                                }
+                                .frame(height: 10)
+                                Text(bytes(c.bytes)).font(.mono(.callout)).frame(width: 90, alignment: .trailing)
+                            }
+                        }
+                    }
+                }
+                if let installers {
+                    Divider()
+                    if let summary = installers {
+                        Text("\(summary). Mole picks installers interactively, so run this in Terminal:")
+                        CommandBox(command: Mole.installerCommand)
+                    } else {
+                        Text("No installer files to clean.").foregroundStyle(.secondary)
+                    }
+                }
+            }
+        } label: { Label("Free up space", systemImage: "sparkles") }
+    }
+
+    private func check() async {
+        checking = true
+        defer { checking = false }
+        if let out = try? await model.console.run(Mole.clean.preview!.command!), out.exitCode == 0 {
+            categories = Mole.categories(fromCleanPreview: out.stdout)
+        }
+        if let out = try? await model.console.run(Mole.installerPreview), out.exitCode == 0 {
+            installers = .some(Mole.installerSummary(out.stdout))
+        }
+    }
+}
+
+/// Past Mole runs from the shared history.
+private struct CleanupHistory: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        let runs = model.history.records.filter { $0.command.hasPrefix("mo ") }.suffix(8).reversed()
+        if !runs.isEmpty {
+            GroupBox {
+                ForEach(Array(runs)) { r in
+                    HStack {
+                        Text(r.summary).foregroundStyle(r.exitCode == 0 ? Color.primary : Color.danger)
+                        Spacer()
+                        Text(r.started, format: .dateTime.day().month().hour().minute()).foregroundStyle(.secondary)
+                    }
+                    .font(.callout)
+                }
+            } label: { Label("Recent cleanups", systemImage: "clock.arrow.circlepath") }
+        }
+    }
+}
