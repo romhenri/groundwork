@@ -7,10 +7,13 @@ public final class FakeRunner: CLIRunner, @unchecked Sendable {
         public var stdout: String
         public var stderr: String
         public var exitCode: Int32
-        public init(stdout: String = "", stderr: String = "", exitCode: Int32 = 0) {
+        /// Never exits on its own (like `caffeinate` or `--watch`); ends only when cancelled.
+        public var hangs: Bool
+        public init(stdout: String = "", stderr: String = "", exitCode: Int32 = 0, hangs: Bool = false) {
             self.stdout = stdout
             self.stderr = stderr
             self.exitCode = exitCode
+            self.hangs = hangs
         }
     }
 
@@ -38,6 +41,7 @@ public final class FakeRunner: CLIRunner, @unchecked Sendable {
             guard let response else { return c.finish(throwing: CLIError.notFound(command.executable)) }
             Self.lines(response.stdout).forEach { c.yield(.stdout($0)) }
             Self.lines(response.stderr).forEach { c.yield(.stderr($0)) }
+            if response.hangs { return } // finished by onTermination when the consumer is cancelled
             c.yield(.exit(response.exitCode))
             c.finish()
         }

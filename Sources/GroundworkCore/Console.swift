@@ -69,7 +69,8 @@ public final class Console {
         tasks[id] = task
         defer { tasks[id] = nil }
         do {
-            let out = try await task.value
+            // Cancelling the caller (e.g. Keep Awake's task) cancels the run and so terminates the process.
+            let out = try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
             finish(id, out.exitCode.map(State.exited) ?? .cancelled)
             return out
         } catch {
