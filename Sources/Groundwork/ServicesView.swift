@@ -5,15 +5,18 @@ import SwiftUI
 /// "Who is using port 3000?": every listening TCP port with its process.
 struct ServicesView: View {
     @Environment(AppModel.self) private var model
-    @State private var listeners: [Listener] = []
+    @State private var rows: [ServiceRow] = []
     @State private var loading = false
     @State private var error: String?
     @State private var search = ""
-    @State private var selection: Listener.ID?
+    @State private var selection: ServiceRow.ID?
 
-    private var shown: [Listener] {
-        guard !search.isEmpty else { return listeners }
-        return listeners.filter { "\($0.port)".hasPrefix(search) || $0.process.localizedCaseInsensitiveContains(search) }
+    private var shown: [ServiceRow] {
+        guard !search.isEmpty else { return rows }
+        return rows.filter { r in
+            r.listener.map { "\($0.port)".hasPrefix(search) || $0.process.localizedCaseInsensitiveContains(search) } ?? false
+                || r.service?.name.localizedCaseInsensitiveContains(search) ?? false
+        }
     }
 
     var body: some View {
@@ -22,30 +25,57 @@ struct ServicesView: View {
                 Label(error, systemImage: "xmark.octagon").foregroundStyle(Color.danger).padding(10)
             }
             Table(shown, selection: $selection) {
-                TableColumn("Port") { l in Text(String(l.port)).font(.mono()) }.width(70)
-                TableColumn("Process") { l in Text(l.process) }
-                TableColumn("PID") { l in Text(String(l.pid)).font(.mono(.callout)).foregroundStyle(.secondary) }.width(70)
-                TableColumn("User") { l in Text(l.user).foregroundStyle(.secondary) }.width(min: 60, ideal: 110)
-                TableColumn("Address") { l in
-                    Text(l.addresses.joined(separator: ", ")).font(.mono(.callout)).foregroundStyle(.secondary)
+                TableColumn("Port") { r in Text(r.listener.map { String($0.port) } ?? "").font(.mono()) }.width(70)
+                TableColumn("Process") { r in
+                    HStack(spacing: 6) {
+                        Text(r.listener?.process ?? r.service?.name ?? "")
+                        if let s = r.service, r.listener != nil { Text("brew: \(s.name)").font(.caption).foregroundStyle(.secondary) }
+                    }
                 }
-                TableColumn("") { l in
-                    Button { NSWorkspace.shared.open(l.url) } label: { Image(systemName: "safari") }
-                        .buttonStyle(.borderless).help("Open localhost:\(String(l.port))")
+                TableColumn("PID") { r in
+                    Text((r.listener?.pid ?? r.service?.pid).map(String.init) ?? "").font(.mono(.callout)).foregroundStyle(.secondary)
                 }
-                .width(30)
+                .width(70)
+                TableColumn("Status") { r in
+                    if let s = r.service { ServiceStatus(status: s.status) } else { Text("listening").foregroundStyle(.secondary) }
+                }
+                .width(100)
+                TableColumn("Address") { r in
+                    Text(r.listener?.addresses.joined(separator: ", ") ?? "").font(.mono(.callout)).foregroundStyle(.secondary)
+                }
+                TableColumn("") { r in
+                    HStack(spacing: 6) {
+                        if let l = r.listener {
+                            Button { NSWorkspace.shared.open(l.url) } label: { Image(systemName: "safari") }
+                                .buttonStyle(.borderless).help("Open localhost:\(String(l.port))")
+                        }
+                        if let s = r.service { ServiceButtons(service: s) }
+                    }
+                }
+                .width(min: 40, ideal: 170)
             }
-            .contextMenu(forSelectionType: Listener.ID.self) { ids in
-                if let l = listeners.first(where: { ids.contains($0.id) }) {
-                    Button("Open localhost:\(String(l.port))") { NSWorkspace.shared.open(l.url) }
-                    Button("Stop \(l.process)…", role: .destructive) { model.perform(Ports.stop(l)) }
+            .contextMenu(forSelectionType: ServiceRow.ID.self) { ids in
+                if let r = rows.first(where: { ids.contains($0.id) }) {
+                    if let l = r.listener {
+                        Button("Open localhost:\(String(l.port))") { NSWorkspace.shared.open(l.url) }
+                        Button("Stop \(l.process)…", role: .destructive) { model.perform(Ports.stop(l)) }
+                    }
+                    if let s = r.service {
+                        Divider()
+                        if s.isRunning {
+                            Button("Restart \(s.name)") { model.perform(Brew.service(.restart, s)) }
+                            Button("Stop \(s.name)") { model.perform(Brew.service(.stop, s)) }
+                        } else {
+                            Button("Start \(s.name)") { model.perform(Brew.service(.start, s)) }
+                        }
+                    }
                 }
             } primaryAction: { ids in
-                if let l = listeners.first(where: { ids.contains($0.id) }) { NSWorkspace.shared.open(l.url) }
+                if let l = rows.first(where: { ids.contains($0.id) })?.listener { NSWorkspace.shared.open(l.url) }
             }
             .overlay {
-                if loading && listeners.isEmpty { ProgressView() }
-                else if !loading && listeners.isEmpty && error == nil {
+                if loading && rows.isEmpty { ProgressView() }
+                else if !loading && rows.isEmpty && error == nil {
                     ContentUnavailableView("Nothing is listening", systemImage: "network.slash")
                 }
             }
@@ -63,7 +93,10 @@ struct ServicesView: View {
         loading = true
         defer { loading = false }
         do {
-            listeners = try await Ports.load(console: model.console)
+            let listeners = try await Ports.load(console: model.console)
+            // brew services are optional: Local Services still works without Homebrew.
+            let services = (try? await Brew.loadServices(console: model.console)) ?? []
+            rows = mergeServices(listeners: listeners, services: services)
             error = nil
         } catch is CancellationError {
         } catch {
