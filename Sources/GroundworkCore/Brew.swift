@@ -41,3 +41,156 @@ public enum Brew {
 public func formatDuration(_ seconds: TimeInterval) -> String {
     seconds < 10 ? String(format: "%.1f s", seconds) : String(format: "%.0f s", seconds)
 }
+
+public struct Package: Identifiable, Equatable, Sendable {
+    public enum Kind: String, Sendable { case formula, cask }
+
+    public let name: String
+    public let kind: Kind
+    public let summary: String
+    public let installedVersion: String
+    /// Set when `brew outdated` lists a newer version.
+    public let latestVersion: String?
+    public let pinned: Bool
+
+    public init(name: String, kind: Kind, summary: String, installedVersion: String, latestVersion: String? = nil, pinned: Bool = false) {
+        self.name = name
+        self.kind = kind
+        self.summary = summary
+        self.installedVersion = installedVersion
+        self.latestVersion = latestVersion
+        self.pinned = pinned
+    }
+
+    public var id: String { "\(kind.rawValue):\(name)" }
+    public var isOutdated: Bool { latestVersion != nil }
+    /// `--cask` for casks, nothing for formulae.
+    var kindFlag: [String] { kind == .cask ? ["--cask"] : [] }
+}
+
+public enum BrewError: Error, Equatable, CustomStringConvertible {
+    case failed(String)
+    public var description: String { switch self { case .failed(let m): m } }
+}
+
+extension Brew {
+    public static let infoInstalled = Command("brew", "info", "--json=v2", "--installed")
+    public static let outdatedCommand = Command("brew", "outdated", "--json=v2")
+
+    /// Installed formulae and casks, with outdated ones carrying their newer version, sorted by name.
+    @MainActor
+    public static func loadPackages(console: Console) async throws -> [Package] {
+        async let installed = json(infoInstalled, console)
+        async let outdated = json(outdatedCommand, console)
+        return try await parsePackages(installed: installed, outdated: outdated)
+    }
+
+    public static func parsePackages(installed: Data, outdated: Data) throws -> [Package] {
+        let info = try JSONDecoder().decode(Info.self, from: installed)
+        let old = try JSONDecoder().decode(Outdated.self, from: outdated)
+        let newer = Dictionary(old.formulae.map { ("formula:\($0.name)", $0) } + old.casks.map { ("cask:\($0.name)", $0) },
+                               uniquingKeysWith: { a, _ in a })
+        let formulae = info.formulae.map { f in
+            let o = newer["formula:\(f.name)"]
+            return Package(name: f.name, kind: .formula, summary: f.desc ?? "",
+                           installedVersion: f.installed.last?.version ?? f.versions.stable ?? "",
+                           latestVersion: o?.current_version, pinned: f.pinned)
+        }
+        let casks = info.casks.map { c in
+            let o = newer["cask:\(c.token)"]
+            return Package(name: c.token, kind: .cask, summary: c.desc ?? "",
+                           installedVersion: o?.installed_versions.first ?? c.installed ?? c.version,
+                           latestVersion: o?.current_version, pinned: o?.pinned ?? false)
+        }
+        return (formulae + casks).sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    /// Size in bytes of Homebrew's download cache.
+    @MainActor
+    public static func cacheSize(console: Console) async throws -> Int64 {
+        let out = try await console.run(Command("brew", "--cache"))
+        let path = out.stdout.trimmingCharacters(in: .whitespacesAndNewlines)
+        return await Task.detached { directorySize(URL(fileURLWithPath: path)) }.value
+    }
+
+    public static func upgrade(_ p: Package) -> Action {
+        Action(title: "Upgrade \(p.name)", command: Command("brew", ["upgrade"] + p.kindFlag + [p.name])) { _, d in
+            "\(p.name) updated in \(formatDuration(d))."
+        }
+    }
+
+    public static func upgradeAll(count: Int) -> Action {
+        Action(title: "Upgrade all packages", command: Command("brew", "upgrade")) { _, d in
+            "\(count) \(count == 1 ? "package" : "packages") updated in \(formatDuration(d))."
+        }
+    }
+
+    public static func install(_ name: String) -> Action {
+        Action(title: "Install \(name)", command: Command("brew", "install", name)) { _, d in
+            "\(name) installed in \(formatDuration(d))."
+        }
+    }
+
+    /// Destructive: no dry-run exists, so the preview names exactly what goes.
+    public static func uninstall(_ p: Package) -> Action {
+        let label = "\(p.name) \(p.installedVersion)"
+        return Action(title: "Uninstall \(p.name)", command: Command("brew", ["uninstall"] + p.kindFlag + [p.name]),
+                      preview: PreviewStep(command: nil) { _ in Preview(items: [label], message: "This uninstalls \(label). Run?") },
+                      summarize: { _, _ in "\(p.name) uninstalled." })
+    }
+
+    @MainActor
+    static func json(_ command: Command, _ console: Console) async throws -> Data {
+        let out = try await console.run(command, quiet: true)
+        guard let code = out.exitCode else { throw CancellationError() }
+        guard code == 0 else {
+            let reason = out.stderr.split(separator: "\n").first.map { ": \($0)" } ?? ""
+            throw BrewError.failed("`\(command.display)` exited with code \(code)\(reason)")
+        }
+        return Data(out.stdout.utf8)
+    }
+
+    // Only the fields Groundwork reads from brew's JSON v2.
+    private struct Info: Decodable {
+        struct Formula: Decodable {
+            struct Versions: Decodable { let stable: String? }
+            struct Installed: Decodable { let version: String }
+            let name: String
+            let desc: String?
+            let pinned: Bool
+            let versions: Versions
+            let installed: [Installed]
+        }
+        struct Cask: Decodable {
+            let token: String
+            let desc: String?
+            let version: String
+            let installed: String?
+        }
+        let formulae: [Formula]
+        let casks: [Cask]
+    }
+
+    private struct Outdated: Decodable {
+        struct Entry: Decodable {
+            let name: String
+            let installed_versions: [String]
+            let current_version: String
+            let pinned: Bool
+        }
+        let formulae: [Entry]
+        let casks: [Entry]
+    }
+}
+
+/// Total allocated size of a directory tree; 0 if it does not exist.
+public func directorySize(_ url: URL) -> Int64 {
+    let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .isRegularFileKey]
+    guard let e = FileManager.default.enumerator(at: url, includingPropertiesForKeys: Array(keys)) else { return 0 }
+    var total: Int64 = 0
+    for case let file as URL in e {
+        guard let v = try? file.resourceValues(forKeys: keys), v.isRegularFile == true else { continue }
+        total += Int64(v.totalFileAllocatedSize ?? 0)
+    }
+    return total
+}

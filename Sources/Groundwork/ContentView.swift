@@ -45,9 +45,7 @@ struct ContentView: View {
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
         case .overview: ToolsView(tools: model.tools)
-        case .homebrew:
-            // Placeholder until the Homebrew packages view lands.
-            Button("Clean up Homebrew…") { model.perform(Brew.cleanup) }
+        case .homebrew: HomebrewView()
         default: ContentUnavailableView(module.rawValue, systemImage: module.symbol, description: Text("Coming soon."))
         }
     }

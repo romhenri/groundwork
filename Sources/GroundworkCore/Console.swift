@@ -36,13 +36,24 @@ public final class Console {
     public var isRunning: Bool { !tasks.isEmpty }
 
     /// Runs and streams into a new session. Returns the collected output; `exitCode` is nil when cancelled.
+    /// `quiet` is for data queries (JSON for Groundwork to parse): the session shows the command, stderr and a
+    /// line count instead of streaming thousands of lines through the UI.
     @discardableResult
-    public func run(_ command: Command) async throws -> Collected {
+    public func run(_ command: Command, quiet: Bool = false) async throws -> Collected {
         let session = Session(command: command)
         let id = session.id
         sessions.append(session)
         let runner = runner
-        let task = Task { @MainActor [weak self] in
+        let task = quiet ? Task { @MainActor [weak self] in
+            let out = try await runner.collect(command)
+            let errors = out.stderr.split(separator: "\n", omittingEmptySubsequences: false).dropLast()
+            for (n, line) in errors.enumerated() { self?.append(id, Line(id: n, text: String(line), isError: true)) }
+            let count = out.stdout.reduce(0) { $1 == "\n" ? $0 + 1 : $0 }
+            if out.exitCode != nil {
+                self?.append(id, Line(id: errors.count, text: "(\(count) lines of output parsed by Groundwork)", isError: false))
+            }
+            return out
+        } : Task { @MainActor [weak self] in
             var out = Collected()
             var n = 0
             for try await event in runner.run(command) {

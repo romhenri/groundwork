@@ -1,0 +1,159 @@
+{
+  "formulae": [
+    {
+      "name": "autoconf",
+      "installed_versions": [
+        "2.72"
+      ],
+      "current_version": "2.73",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "awscli",
+      "installed_versions": [
+        "2.30.6"
+      ],
+      "current_version": "2.42.5",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "ca-certificates",
+      "installed_versions": [
+        "2025-09-09"
+      ],
+      "current_version": "2026-11-05",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "gh",
+      "installed_versions": [
+        "2.76.2"
+      ],
+      "current_version": "2.106.0",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "htop",
+      "installed_versions": [
+        "3.5.1"
+      ],
+      "current_version": "3.5.3",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "m4",
+      "installed_versions": [
+        "1.4.20"
+      ],
+      "current_version": "1.4.21",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "mole",
+      "installed_versions": [
+        "1.73.0"
+      ],
+      "current_version": "1.75.0",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "openssl@3",
+      "installed_versions": [
+        "3.5.2"
+      ],
+      "current_version": "3.5.9",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "pkgconf",
+      "installed_versions": [
+        "2.5.1"
+      ],
+      "current_version": "3.0.11",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "pyenv",
+      "installed_versions": [
+        "2.6.6"
+      ],
+      "current_version": "2.8.15",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "python@3.13",
+      "installed_versions": [
+        "3.13.7"
+      ],
+      "current_version": "3.13.18",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "readline",
+      "installed_versions": [
+        "8.3.1"
+      ],
+      "current_version": "8.3.6",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "sqlite",
+      "installed_versions": [
+        "3.50.4"
+      ],
+      "current_version": "3.54.1",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "supabase/tap/supabase",
+      "installed_versions": [
+        "2.107.0"
+      ],
+      "current_version": "3.4.0",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "uv",
+      "installed_versions": [
+        "0.13.7"
+      ],
+      "current_version": "0.13.10",
+      "pinned": false,
+      "pinned_version": null
+    },
+    {
+      "name": "xz",
+      "installed_versions": [
+        "5.8.1"
+      ],
+      "current_version": "5.8.4",
+      "pinned": false,
+      "pinned_version": null
+    }
+  ],
+  "casks": [
+    {
+      "name": "dbeaver-community",
+      "installed_versions": [
+        "25.1.4"
+      ],
+      "current_version": "26.2.5",
+      "pinned": false,
+      "pinned_version": null
+    }
+  ]
+}

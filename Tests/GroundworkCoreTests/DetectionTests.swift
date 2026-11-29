@@ -22,3 +22,11 @@ import GroundworkCore
     #expect(tools[1] == ToolStatus(name: "mo", version: nil))
     #expect(runner.executed == [Command("brew", "--version")])
 }
+
+@MainActor @Test func quietRunReturnsOutputButOnlySummarizesItInTheConsole() async throws {
+    let list = Command("brew", "info", "--json=v2", "--installed")
+    let console = Console(runner: FakeRunner([list: .init(stdout: "{\n}\n", stderr: "Warning: x\n")]))
+    let out = try await console.run(list, quiet: true)
+    #expect(out.stdout == "{\n}\n")
+    #expect(console.sessions[0].lines.map(\.text) == ["Warning: x", "(2 lines of output parsed by Groundwork)"])
+}

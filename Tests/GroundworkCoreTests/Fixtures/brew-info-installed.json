@@ -1,0 +1,1226 @@
+{
+  "formulae": [
+    {
+      "name": "autoconf",
+      "full_name": "autoconf",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [
+        "autoconf@2.73"
+      ],
+      "versioned_formulae": [],
+      "desc": "Automatic configure script builder",
+      "license": "GPL-3.0-or-later AND (GPL-3.0-or-later WITH Autoconf-exception-3.0)",
+      "homepage": "https://www.gnu.org/software/autoconf/",
+      "versions": {
+        "stable": "2.73",
+        "head": null,
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://ftpmirror.gnu.org/autoconf/autoconf-2.73.tar.gz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "259ddfa3bddc799cfb81489cc0f17dfdf1bd6d1505dda53c0f45ff60d6a4f9a7"
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_tahoe": {
+              "cellar": ":any_skip_relocation",
+              "url": "https://ghcr.io/v2/homebrew/core/autoconf/blobs/sha256:bc785e044f4bec3efa3e9875f154905dad8a249e6e57d2a3ab0250eebdc866e8",
+              "sha256": "bc785e044f4bec3efa3e9875f154905dad8a249e6e57d2a3ab0250eebdc866e8"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [],
+      "dependencies": [
+        "m4"
+      ],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [
+        "perl"
+      ],
+      "uses_from_macos_bounds": [
+        {}
+      ],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [],
+      "caveats": null,
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/autoconf/2.72/sbom.spdx.json",
+          "version": "2.72",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1754749107,
+          "runtime_dependencies": [
+            {
+              "full_name": "m4",
+              "version": "1.4.20",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "1.4.20",
+              "declared_directly": true
+            }
+          ],
+          "installed_on_request": false
+        }
+      ],
+      "linked_keg": "2.72",
+      "pinned": false,
+      "outdated": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "14a38289b7fc5ccf18c34d9b5a29ed948ccb66fc",
+      "ruby_source_path": "Formula/a/autoconf.rb",
+      "ruby_source_checksum": {
+        "sha256": "295ff4786343003d6cd37f000a3999572184b1d6ef6cd85a91c9febfccbd6355"
+      }
+    },
+    {
+      "name": "awscli",
+      "full_name": "awscli",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [
+        "awscli@2"
+      ],
+      "versioned_formulae": [
+        "awscli@1"
+      ],
+      "desc": "Official Amazon AWS command-line interface",
+      "license": "Apache-2.0",
+      "homepage": "https://aws.amazon.com/cli/",
+      "versions": {
+        "stable": "2.42.5",
+        "head": "HEAD",
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://github.com/aws/aws-cli/archive/refs/tags/2.42.5.tar.gz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "4e14c6d14c00dd58a96f22a4ab9e9ce33838f3e5ef35828f5017452e9283950b"
+        },
+        "head": {
+          "url": "https://github.com/aws/aws-cli.git",
+          "branch": "v2",
+          "using": null
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_tahoe": {
+              "cellar": ":any",
+              "url": "https://ghcr.io/v2/homebrew/core/awscli/blobs/sha256:2a881824cdba1d6b1abc865b07d7e38ca618dc7900e2c90435a06859ce4514b3",
+              "sha256": "2a881824cdba1d6b1abc865b07d7e38ca618dc7900e2c90435a06859ce4514b3"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [],
+      "dependencies": [
+        "aws-c-auth",
+        "aws-c-cal",
+        "aws-c-common",
+        "aws-c-event-stream",
+        "aws-c-http",
+        "aws-c-io",
+        "aws-c-mqtt",
+        "aws-c-s3",
+        "aws-checksums",
+        "python@3.15"
+      ],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [
+        "mandoc"
+      ],
+      "uses_from_macos_bounds": [
+        {}
+      ],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [],
+      "caveats": "The \"examples\" directory has been installed to:\n  $HOMEBREW_PREFIX/share/awscli/examples\n",
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/awscli/2.30.6/sbom.spdx.json",
+          "version": "2.30.6",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1758550005,
+          "runtime_dependencies": [
+            {
+              "full_name": "ca-certificates",
+              "version": "2025-09-09",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "2025-09-09",
+              "declared_directly": false
+            },
+            {
+              "full_name": "openssl@3",
+              "version": "3.5.2",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "3.5.2",
+              "declared_directly": true
+            },
+            {
+              "full_name": "mpdecimal",
+              "version": "4.0.1",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "4.0.1",
+              "declared_directly": false
+            },
+            {
+              "full_name": "readline",
+              "version": "8.3.1",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "8.3.1",
+              "declared_directly": false
+            },
+            {
+              "full_name": "sqlite",
+              "version": "3.50.4",
+              "revision": 0,
+              "bottle_rebuild": 1,
+              "pkg_version": "3.50.4",
+              "declared_directly": false
+            },
+            {
+              "full_name": "xz",
+              "version": "5.8.1",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "5.8.1",
+              "declared_directly": false
+            },
+            {
+              "full_name": "python@3.13",
+              "version": "3.13.7",
+              "revision": 0,
+              "bottle_rebuild": 0,
+              "pkg_version": "3.13.7",
+              "declared_directly": true
+            }
+          ],
+          "installed_on_request": true
+        }
+      ],
+      "linked_keg": "2.30.6",
+      "pinned": false,
+      "outdated": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "14a38289b7fc5ccf18c34d9b5a29ed948ccb66fc",
+      "ruby_source_path": "Formula/a/awscli.rb",
+      "ruby_source_checksum": {
+        "sha256": "da308b4eec47519b2d2cf4caf17da11fc8163d942c49e25b4d98cad275b06c31"
+      }
+    },
+    {
+      "name": "cowsay",
+      "full_name": "cowsay",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [
+        "cowthink"
+      ],
+      "versioned_formulae": [],
+      "desc": "Apjanke's fork of the classic cowsay project",
+      "license": "GPL-3.0-only",
+      "homepage": "https://cowsay.diamonds",
+      "versions": {
+        "stable": "3.8.4",
+        "head": "HEAD",
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://github.com/cowsay-org/cowsay/archive/refs/tags/v3.8.4.tar.gz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "c15bc10712835d3a9bcda780dc9453362567bf48d1185905dc7ef2334d79aadd"
+        },
+        "head": {
+          "url": "https://github.com/cowsay-org/cowsay.git",
+          "branch": "main",
+          "using": null
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": null,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "all": {
+              "cellar": ":any_skip_relocation",
+              "url": "https://ghcr.io/v2/homebrew/core/cowsay/blobs/sha256:345e99255a69e9cb188a5a8e6bd8e6f50c334830c8a72877fc6b504c95e5cbd1",
+              "sha256": "345e99255a69e9cb188a5a8e6bd8e6f50c334830c8a72877fc6b504c95e5cbd1"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [],
+      "dependencies": [],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [],
+      "uses_from_macos_bounds": [],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [],
+      "caveats": null,
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/cowsay/3.8.4/sbom.spdx.json",
+          "version": "3.8.4",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1754847424,
+          "runtime_dependencies": [],
+          "installed_on_request": true
+        }
+      ],
+      "linked_keg": "3.8.4",
+      "pinned": false,
+      "outdated": false,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "14a38289b7fc5ccf18c34d9b5a29ed948ccb66fc",
+      "ruby_source_path": "Formula/c/cowsay.rb",
+      "ruby_source_checksum": {
+        "sha256": "87c64837cadf2b81c9e0b6608ead86a195861f55adae722fc4ee5e966a7e25ed"
+      }
+    },
+    {
+      "name": "gh",
+      "full_name": "gh",
+      "tap": "homebrew/core",
+      "oldnames": [],
+      "aliases": [],
+      "versioned_formulae": [],
+      "desc": "GitHub command-line tool",
+      "license": "MIT",
+      "homepage": "https://cli.github.com/",
+      "versions": {
+        "stable": "2.106.0",
+        "head": "HEAD",
+        "bottle": true
+      },
+      "urls": {
+        "stable": {
+          "url": "https://github.com/cli/cli/archive/refs/tags/v2.106.0.tar.gz",
+          "tag": null,
+          "revision": null,
+          "using": null,
+          "checksum": "ffbaa7f4ba49ca7755ad29c4c92ae28046a969c47476a2218e3ae30183f81346"
+        },
+        "head": {
+          "url": "https://github.com/cli/cli.git",
+          "branch": "trunk",
+          "using": null
+        }
+      },
+      "patches": [],
+      "local_patch_checksums": {},
+      "revision": 0,
+      "version_scheme": 0,
+      "compatibility_version": 1,
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "bottle": {
+        "stable": {
+          "rebuild": 0,
+          "root_url": "https://ghcr.io/v2/homebrew/core",
+          "files": {
+            "arm64_tahoe": {
+              "cellar": ":any_skip_relocation",
+              "url": "https://ghcr.io/v2/homebrew/core/gh/blobs/sha256:3a48c54330699e97d98fe744d58520c719150a2238c2e0400625499073736ffd",
+              "sha256": "3a48c54330699e97d98fe744d58520c719150a2238c2e0400625499073736ffd"
+            }
+          }
+        }
+      },
+      "pour_bottle_only_if": null,
+      "keg_only": false,
+      "keg_only_reason": null,
+      "options": [],
+      "build_dependencies": [
+        "go"
+      ],
+      "dependencies": [],
+      "test_dependencies": [],
+      "recommended_dependencies": [],
+      "optional_dependencies": [],
+      "no_linkage_dependencies": [],
+      "uses_from_macos": [],
+      "uses_from_macos_bounds": [],
+      "requirements": [],
+      "conflicts_with": [],
+      "conflicts_with_reasons": [],
+      "link_overwrite": [],
+      "caveats": null,
+      "installed": [
+        {
+          "sbom": "/opt/homebrew/Cellar/gh/2.76.2/sbom.spdx.json",
+          "version": "2.76.2",
+          "used_options": [],
+          "built_as_bottle": true,
+          "poured_from_bottle": true,
+          "time": 1754847338,
+          "runtime_dependencies": [],
+          "installed_on_request": true
+        }
+      ],
+      "linked_keg": "2.76.2",
+      "pinned": false,
+      "outdated": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "post_install_steps": [],
+      "post_install_defined": false,
+      "service": null,
+      "tap_git_head": "14a38289b7fc5ccf18c34d9b5a29ed948ccb66fc",
+      "ruby_source_path": "Formula/g/gh.rb",
+      "ruby_source_checksum": {
+        "sha256": "4839a56ae82a0c6b115da0ca94d16370ff9a0bfdeee7b465b76ad9d1db9be5c1"
+      }
+    }
+  ],
+  "casks": [
+    {
+      "token": "claude-code",
+      "full_token": "claude-code",
+      "old_tokens": [],
+      "tap": "homebrew/cask",
+      "name": [
+        "Claude Code"
+      ],
+      "desc": "Terminal-based AI coding assistant",
+      "homepage": "https://claude.com/product/claude-code",
+      "url": "https://downloads.claude.ai/claude-code-releases/2.1.326/darwin-arm64/claude",
+      "url_specs": {},
+      "version": "2.1.326",
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "installed": "2.1.326",
+      "installed_time": 1795996901,
+      "bundle_version": null,
+      "bundle_short_version": null,
+      "pinned": false,
+      "pinned_version": null,
+      "outdated": false,
+      "sha256": "e214ad76dcc0e846b03be28ed1c2734aacd4e27acb527cb7f8a9e2bed644e837",
+      "artifacts": [
+        {
+          "binary": [
+            "claude"
+          ],
+          "target": "/opt/homebrew/bin/claude"
+        },
+        {
+          "zap": [
+            {
+              "trash": [
+                "~/.cache/claude",
+                "~/.claude.json*",
+                "~/.config/claude",
+                "~/.local/bin/claude",
+                "~/.local/share/claude",
+                "~/.local/state/claude",
+                "~/Library/Caches/claude-cli-nodejs"
+              ],
+              "rmdir": "~/.claude"
+            }
+          ]
+        }
+      ],
+      "caveats": null,
+      "caveats_rosetta": null,
+      "depends_on": {},
+      "conflicts_with": {
+        "cask": [
+          "claude-code@latest"
+        ]
+      },
+      "container": null,
+      "rename": [],
+      "auto_updates": null,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "tap_git_head": "9589676ca1249ff39227d4b531ac6d91f0cb22f4",
+      "languages": [],
+      "ruby_source_path": "Casks/c/claude-code.rb",
+      "ruby_source_checksum": {
+        "sha256": "3a3d4bbfbd6471f0e9e64daaf2203f34b9ec81fc25f1077412482bb188e4fb4a"
+      }
+    },
+    {
+      "token": "dbeaver-community",
+      "full_token": "dbeaver-community",
+      "old_tokens": [],
+      "tap": "homebrew/cask",
+      "name": [
+        "DBeaver Community Edition"
+      ],
+      "desc": "Universal database tool and SQL client",
+      "homepage": "https://dbeaver.io/",
+      "url": "https://dbeaver.io/files/26.2.5/dbeaver-ce-26.2.5-macos-aarch64.dmg",
+      "url_specs": {},
+      "version": "26.2.5",
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "installed": "25.1.4",
+      "installed_time": 1754759818,
+      "bundle_version": "25.1.4",
+      "bundle_short_version": "25.1.4",
+      "pinned": false,
+      "pinned_version": null,
+      "outdated": true,
+      "sha256": "2d739a95bbc3bb2f9fada4863a9f11904b94ebb34673999915809f788e849d73",
+      "artifacts": [
+        {
+          "uninstall": [
+            {
+              "signal": [
+                "TERM",
+                "org.jkiss.dbeaver.core.product"
+              ]
+            }
+          ]
+        },
+        {
+          "app": [
+            "DBeaver.app"
+          ],
+          "target": "/Applications/DBeaver.app"
+        },
+        {
+          "binary": [
+            "/Applications/DBeaver.app/Contents/MacOS/dbeaver"
+          ],
+          "target": "/opt/homebrew/bin/dbeaver"
+        },
+        {
+          "zap": [
+            {
+              "trash": [
+                "~/Library/Caches/org.jkiss.dbeaver.core.product",
+                "~/Library/DBeaverData",
+                "~/Library/HTTPStorages/org.jkiss.dbeaver.core.product",
+                "~/Library/Preferences/org.jkiss.dbeaver.core.product.plist",
+                "~/Library/Saved Application State/org.jkiss.dbeaver.core.product.savedState"
+              ]
+            }
+          ]
+        }
+      ],
+      "caveats": null,
+      "caveats_rosetta": null,
+      "depends_on": {
+        "macos": {}
+      },
+      "conflicts_with": null,
+      "container": null,
+      "rename": [],
+      "auto_updates": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "tap_git_head": "9589676ca1249ff39227d4b531ac6d91f0cb22f4",
+      "languages": [],
+      "ruby_source_path": "Casks/d/dbeaver-community.rb",
+      "ruby_source_checksum": {
+        "sha256": "e0bcea5a15160fd3b61ece1d12a5d46bca93391224a5bd99d94a9d3368902009"
+      }
+    },
+    {
+      "token": "docker-desktop",
+      "full_token": "docker-desktop",
+      "old_tokens": [
+        "docker"
+      ],
+      "tap": "homebrew/cask",
+      "name": [
+        "Docker Desktop",
+        "Docker Community Edition",
+        "Docker CE"
+      ],
+      "desc": "App to build and share containerised applications and microservices",
+      "homepage": "https://www.docker.com/products/docker-desktop",
+      "url": "https://desktop.docker.com/mac/main/arm64/247138/Docker.dmg",
+      "url_specs": {},
+      "version": "4.100.1,247138",
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "installed": "4.44.0,201307",
+      "installed_time": 1754760628,
+      "bundle_version": "201307",
+      "bundle_short_version": "4.44.0",
+      "pinned": false,
+      "pinned_version": null,
+      "outdated": false,
+      "sha256": "cb8b2d63b312173df166aef3da4cdb92a8cd6ac66947fba026745fa7890eb5df",
+      "artifacts": [
+        {
+          "uninstall": [
+            {
+              "launchctl": [
+                "com.docker.helper",
+                "com.docker.socket",
+                "com.docker.vmnetd"
+              ],
+              "quit": [
+                "com.docker.docker",
+                "com.electron.dockerdesktop"
+              ],
+              "delete": [
+                "/Library/PrivilegedHelperTools/com.docker.socket",
+                "/Library/PrivilegedHelperTools/com.docker.vmnetd"
+              ],
+              "rmdir": "~/.docker/bin"
+            }
+          ]
+        },
+        {
+          "app": [
+            "Docker.app"
+          ],
+          "target": "/Applications/Docker.app"
+        },
+        {
+          "binary": [
+            "/Applications/Docker.app/Contents/Resources/bin/docker-credential-desktop",
+            {
+              "target": "/usr/local/bin/docker-credential-desktop"
+            }
+          ],
+          "target": "/usr/local/bin/docker-credential-desktop"
+        },
+        {
+          "binary": [
+            "/Applications/Docker.app/Contents/Resources/bin/docker-credential-osxkeychain",
+            {
+              "target": "/usr/local/bin/docker-credential-osxkeychain"
+            }
+          ],
+          "target": "/usr/local/bin/docker-credential-osxkeychain"
+        },
+        {
+          "binary": [
+            "/Applications/Docker.app/Contents/Resources/bin/kubectl",
+            {
+              "target": "/usr/local/bin/kubectl.docker"
+            }
+          ],
+          "target": "/usr/local/bin/kubectl.docker"
+        },
+        {
+          "binary": [
+            "/Applications/Docker.app/Contents/Resources/cli-plugins/docker-compose",
+            {
+              "target": "/usr/local/cli-plugins/docker-compose"
+            }
+          ],
+          "target": "/usr/local/cli-plugins/docker-compose"
+        },
+        {
+          "binary": [
+            "/Applications/Docker.app/Contents/Resources/bin/docker",
+            {
+              "target": "/usr/local/bin/docker"
+            }
+          ],
+          "target": "/usr/local/bin/docker"
+        },
+        {
+          "bash_completion": [
+            "/Applications/Docker.app/Contents/Resources/etc/docker.bash-completion"
+          ],
+          "target": "/opt/homebrew/etc/bash_completion.d/docker"
+        },
+        {
+          "bash_completion": [
+            "/Applications/Docker.app/Contents/Resources/etc/docker-compose.bash-completion"
+          ],
+          "target": "/opt/homebrew/etc/bash_completion.d/docker-compose"
+        },
+        {
+          "zsh_completion": [
+            "/Applications/Docker.app/Contents/Resources/etc/docker-compose.zsh-completion"
+          ],
+          "target": "/opt/homebrew/share/zsh/site-functions/_docker-compose"
+        },
+        {
+          "zsh_completion": [
+            "/Applications/Docker.app/Contents/Resources/etc/docker.zsh-completion"
+          ],
+          "target": "/opt/homebrew/share/zsh/site-functions/_docker"
+        },
+        {
+          "fish_completion": [
+            "/Applications/Docker.app/Contents/Resources/etc/docker-compose.fish-completion"
+          ],
+          "target": "/opt/homebrew/share/fish/vendor_completions.d/docker-compose.fish"
+        },
+        {
+          "fish_completion": [
+            "/Applications/Docker.app/Contents/Resources/etc/docker.fish-completion"
+          ],
+          "target": "/opt/homebrew/share/fish/vendor_completions.d/docker.fish"
+        },
+        {
+          "postflight_steps": [
+            {
+              "steps": [
+                {
+                  "source": {
+                    "path": "{{appdir}}/Docker.app/Contents/Resources/bin/kubectl"
+                  },
+                  "target": {
+                    "path": "/usr/local/bin/kubectl"
+                  },
+                  "force": true,
+                  "uninstall": true,
+                  "sudo": "if_needed",
+                  "guards": [
+                    {
+                      "path": "/usr/local/bin/kubectl",
+                      "condition": "unless_exists",
+                      "id": "1"
+                    }
+                  ],
+                  "type": "symlink"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "zap": [
+            {
+              "trash": [
+                "/usr/local/bin/docker-compose.backup",
+                "/usr/local/bin/docker.backup",
+                "~/.docker",
+                "~/Library/Application Scripts/com.docker.helper",
+                "~/Library/Application Scripts/group.com.docker",
+                "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.docker.helper.sfl*",
+                "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.electron.dockerdesktop.sfl*",
+                "~/Library/Application Support/com.bugsnag.Bugsnag/com.docker.docker",
+                "~/Library/Application Support/Docker Desktop",
+                "~/Library/Application Support/docker-secrets-engine",
+                "~/Library/Caches/com.docker.docker",
+                "~/Library/Caches/com.plausiblelabs.crashreporter.data/com.docker.docker",
+                "~/Library/Caches/Docker Desktop",
+                "~/Library/Caches/docker-secrets-engine",
+                "~/Library/Caches/KSCrashReports/Docker",
+                "~/Library/Containers/com.docker.docker",
+                "~/Library/Containers/com.docker.helper",
+                "~/Library/Group Containers/group.com.docker",
+                "~/Library/HTTPStorages/com.docker.docker",
+                "~/Library/HTTPStorages/com.docker.docker.binarycookies",
+                "~/Library/Logs/Docker Desktop",
+                "~/Library/Preferences/com.docker.docker.plist",
+                "~/Library/Preferences/com.electron.docker-frontend.plist",
+                "~/Library/Preferences/com.electron.dockerdesktop.plist",
+                "~/Library/Saved Application State/com.electron.docker-frontend.savedState",
+                "~/Library/Saved Application State/com.electron.dockerdesktop.savedState"
+              ],
+              "rmdir": [
+                "~/Library/Caches/com.plausiblelabs.crashreporter.data",
+                "~/Library/Caches/KSCrashReports"
+              ]
+            }
+          ]
+        }
+      ],
+      "caveats": null,
+      "caveats_rosetta": null,
+      "depends_on": {
+        "macos": {
+          ">=": [
+            "14"
+          ]
+        }
+      },
+      "conflicts_with": {
+        "cask": [
+          "rancher"
+        ]
+      },
+      "container": null,
+      "rename": [],
+      "auto_updates": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "tap_git_head": "9589676ca1249ff39227d4b531ac6d91f0cb22f4",
+      "languages": [],
+      "ruby_source_path": "Casks/d/docker-desktop.rb",
+      "ruby_source_checksum": {
+        "sha256": "efa927937f7415416ab9f49268b77938b15d7edda225bb19e0656ff3f87ea0f8"
+      }
+    },
+    {
+      "token": "iterm2",
+      "full_token": "iterm2",
+      "old_tokens": [],
+      "tap": "homebrew/cask",
+      "name": [
+        "iTerm2"
+      ],
+      "desc": "Terminal emulator as alternative to Apple's Terminal app",
+      "homepage": "https://iterm2.com/",
+      "url": "https://iterm2.com/downloads/stable/iTerm2-3_7_9.zip",
+      "url_specs": {},
+      "version": "3.7.9",
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "installed": "3.5.14",
+      "installed_time": 1754758369,
+      "bundle_version": "3.7.9",
+      "bundle_short_version": "3.7.9",
+      "pinned": false,
+      "pinned_version": null,
+      "outdated": false,
+      "sha256": "beb96a1089b061c80e030101947aee13d54ba5e4058ad00b82e79633be29d3d2",
+      "artifacts": [
+        {
+          "uninstall": [
+            {
+              "quit": "com.googlecode.iterm2"
+            }
+          ]
+        },
+        {
+          "app": [
+            "iTerm.app"
+          ],
+          "target": "/Applications/iTerm.app"
+        },
+        {
+          "zap": [
+            {
+              "trash": [
+                "~/Library/Application Scripts/com.googlecode.iterm2.iTermFileProvider",
+                "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.googlecode.iterm2.itermai.sfl*",
+                "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.googlecode.iterm2.sfl*",
+                "~/Library/Application Support/iTerm",
+                "~/Library/Application Support/iTerm2",
+                "~/Library/Caches/com.googlecode.iterm2",
+                "~/Library/Containers/com.googlecode.iterm2.iTermFileProvider",
+                "~/Library/Containers/iTermAI",
+                "~/Library/Cookies/com.googlecode.iterm2.binarycookies",
+                "~/Library/HTTPStorages/com.googlecode.iterm2",
+                "~/Library/HTTPStorages/com.googlecode.iterm2.binarycookies",
+                "~/Library/Preferences/com.googlecode.iterm2.plist",
+                "~/Library/Preferences/com.googlecode.iterm2.private.plist",
+                "~/Library/Saved Application State/com.googlecode.iterm2*.savedState",
+                "~/Library/WebKit/com.googlecode.iterm2"
+              ]
+            }
+          ]
+        }
+      ],
+      "caveats": null,
+      "caveats_rosetta": null,
+      "depends_on": {
+        "macos": {
+          ">=": [
+            "13"
+          ]
+        }
+      },
+      "conflicts_with": {
+        "cask": [
+          "iterm2@beta",
+          "iterm2@nightly"
+        ]
+      },
+      "container": null,
+      "rename": [],
+      "auto_updates": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "tap_git_head": "9589676ca1249ff39227d4b531ac6d91f0cb22f4",
+      "languages": [],
+      "ruby_source_path": "Casks/i/iterm2.rb",
+      "ruby_source_checksum": {
+        "sha256": "34d66953a24bd3bd4724719935c3b569d7fb7e8f1b542eadeae333d4b7dcdb3a"
+      }
+    },
+    {
+      "token": "visual-studio-code",
+      "full_token": "visual-studio-code",
+      "old_tokens": [],
+      "tap": "homebrew/cask",
+      "name": [
+        "Microsoft Visual Studio Code",
+        "VS Code"
+      ],
+      "desc": "Open-source code editor",
+      "homepage": "https://code.visualstudio.com/",
+      "url": "https://update.code.visualstudio.com/1.148.0/darwin-arm64/stable",
+      "url_specs": {},
+      "version": "1.148.0",
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "installed": "1.103.0",
+      "installed_time": 1754761206,
+      "bundle_version": "1.148.0",
+      "bundle_short_version": "1.148.0",
+      "pinned": false,
+      "pinned_version": null,
+      "outdated": false,
+      "sha256": "5a6d11ecf8bed45860f81379bc55d1551e561c37076cb4ab8e2c562b3017e183",
+      "artifacts": [
+        {
+          "uninstall": [
+            {
+              "launchctl": "com.microsoft.VSCode.ShipIt",
+              "quit": "com.microsoft.VSCode"
+            }
+          ]
+        },
+        {
+          "app": [
+            "Visual Studio Code.app"
+          ],
+          "target": "/Applications/Visual Studio Code.app"
+        },
+        {
+          "binary": [
+            "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
+          ],
+          "target": "/opt/homebrew/bin/code"
+        },
+        {
+          "binary": [
+            "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code-tunnel"
+          ],
+          "target": "/opt/homebrew/bin/code-tunnel"
+        },
+        {
+          "zap": [
+            {
+              "trash": [
+                "~/.vscode",
+                "~/Library/Application Support/Code",
+                "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/com.microsoft.vscode.sfl*",
+                "~/Library/Caches/com.microsoft.VSCode",
+                "~/Library/Caches/com.microsoft.VSCode.ShipIt",
+                "~/Library/HTTPStorages/com.microsoft.VSCode",
+                "~/Library/Preferences/ByHost/com.microsoft.VSCode.ShipIt.*.plist",
+                "~/Library/Preferences/com.microsoft.VSCode.helper.plist",
+                "~/Library/Preferences/com.microsoft.VSCode.plist",
+                "~/Library/Saved Application State/com.microsoft.VSCode.savedState"
+              ]
+            }
+          ]
+        }
+      ],
+      "caveats": null,
+      "caveats_rosetta": null,
+      "depends_on": {
+        "macos": {}
+      },
+      "conflicts_with": null,
+      "container": null,
+      "rename": [],
+      "auto_updates": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "tap_git_head": "9589676ca1249ff39227d4b531ac6d91f0cb22f4",
+      "languages": [],
+      "ruby_source_path": "Casks/v/visual-studio-code.rb",
+      "ruby_source_checksum": {
+        "sha256": "506a8b241dff540868d9d7c7b7b5140dbd42efce6c1c03a72e49197577132672"
+      }
+    },
+    {
+      "token": "zed",
+      "full_token": "zed",
+      "old_tokens": [],
+      "tap": "homebrew/cask",
+      "name": [
+        "Zed"
+      ],
+      "desc": "Multiplayer code editor",
+      "homepage": "https://zed.dev/",
+      "url": "https://github.com/zed-industries/zed/releases/download/v1.30.2/Zed-aarch64.dmg",
+      "url_specs": {},
+      "version": "1.30.2",
+      "autobump": true,
+      "no_autobump_message": null,
+      "skip_livecheck": false,
+      "installed": "1.29.3",
+      "installed_time": 1795382639,
+      "bundle_version": "20261125.161922",
+      "bundle_short_version": "1.30.2",
+      "pinned": false,
+      "pinned_version": null,
+      "outdated": false,
+      "sha256": "36ab60379627730fc3ac6ab79bc57dba7a1cf6d6df8117b8e22190d9b639fff5",
+      "artifacts": [
+        {
+          "uninstall": [
+            {
+              "quit": "dev.zed.Zed"
+            }
+          ]
+        },
+        {
+          "app": [
+            "Zed.app"
+          ],
+          "target": "/Applications/Zed.app"
+        },
+        {
+          "binary": [
+            "/Applications/Zed.app/Contents/MacOS/cli",
+            {
+              "target": "zed"
+            }
+          ],
+          "target": "/opt/homebrew/bin/zed"
+        },
+        {
+          "generate_completions_from_executable": [
+            "/opt/homebrew/bin/zed",
+            "--completions",
+            {
+              "base_name": null,
+              "shell_parameter_format": null,
+              "shells": [
+                "bash",
+                "zsh",
+                "fish",
+                "pwsh"
+              ]
+            }
+          ]
+        },
+        {
+          "zap": [
+            {
+              "trash": [
+                "~/.config/zed",
+                "~/Library/Application Support/com.apple.sharedfilelist/com.apple.LSSharedFileList.ApplicationRecentDocuments/dev.zed.zed.sfl*",
+                "~/Library/Application Support/Zed",
+                "~/Library/Caches/dev.zed.Zed",
+                "~/Library/Caches/Zed",
+                "~/Library/HTTPStorages/dev.zed.Zed",
+                "~/Library/Logs/Zed",
+                "~/Library/Preferences/dev.zed.Zed.plist",
+                "~/Library/Saved Application State/dev.zed.Zed.savedState"
+              ]
+            }
+          ]
+        }
+      ],
+      "caveats": null,
+      "caveats_rosetta": null,
+      "depends_on": {
+        "macos": {
+          ">=": [
+            "12"
+          ]
+        }
+      },
+      "conflicts_with": null,
+      "container": null,
+      "rename": [],
+      "auto_updates": true,
+      "deprecated": false,
+      "deprecation_date": null,
+      "deprecation_reason": null,
+      "deprecation_replacement_formula": null,
+      "deprecation_replacement_cask": null,
+      "deprecate_args": null,
+      "disabled": false,
+      "disable_date": null,
+      "disable_reason": null,
+      "disable_replacement_formula": null,
+      "disable_replacement_cask": null,
+      "disable_args": null,
+      "tap_git_head": "9589676ca1249ff39227d4b531ac6d91f0cb22f4",
+      "languages": [],
+      "ruby_source_path": "Casks/z/zed.rb",
+      "ruby_source_checksum": {
+        "sha256": "36aae9b3e830e22fb03469ceb84762f1ed14b78ca4921bd103049e0114f347cc"
+      }
+    }
+  ]
+}
