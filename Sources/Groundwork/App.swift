@@ -21,6 +21,14 @@ struct GroundworkApp: App {
             ContentView().environment(model).frame(minWidth: 820, minHeight: 520)
                 .task { await model.detect() }
         }
+        .commands {
+            CommandMenu("Go") {
+                ForEach(Array(Module.allCases.enumerated()), id: \.element) { i, module in
+                    Button(LocalizedStringKey(module.rawValue)) { model.module = module }
+                        .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
+                }
+            }
+        }
         MenuBarExtra {
             MenuBarContent().environment(model)
         } label: {
@@ -36,6 +44,8 @@ final class AppModel {
     let history = History()
     let keepAwake: KeepAwake
     private(set) var tools: [ToolStatus] = []
+    /// Sidebar selection, here so menu shortcuts (⌘1…⌘4) can change it.
+    var module: Module? = .overview
     /// The action whose sheet is open.
     var flow: ActionFlow?
     /// Actions waiting to open after the current sheet closes (quick maintenance).
@@ -178,7 +188,7 @@ struct KeepAwakeControls: View {
             }
             HStack {
                 ForEach([(30, "30 min"), (60, "1 h"), (120, "2 h")], id: \.0) { minutes, label in
-                    Button(label) { Task { await awake.run(for: minutes * 60) } }
+                    Button(LocalizedStringKey(label)) { Task { await awake.run(for: minutes * 60) } }
                 }
                 Spacer()
                 if awake.state != .off { Button("Stop") { awake.stop() } }
@@ -200,9 +210,9 @@ struct KeepAwakeControls: View {
 
     private var status: String {
         switch awake.state {
-        case .off: "Off"
-        case .until(let end): "until \(end.formatted(date: .omitted, time: .shortened))"
-        case .whileRunning(let pid): "until PID \(pid) exits"
+        case .off: String(localized: "Off")
+        case .until(let end): String(localized: "until \(end.formatted(date: .omitted, time: .shortened))")
+        case .whileRunning(let pid): String(localized: "until PID \(String(pid)) exits")
         }
     }
 }

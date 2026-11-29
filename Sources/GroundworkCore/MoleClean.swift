@@ -16,24 +16,24 @@ public struct CleanupCategory: Equatable, Sendable, Identifiable {
 extension Mole {
     /// `mo clean` runs unattended when stdin is not a terminal (user-level caches, logs, leftovers).
     public static let clean = Action(
-        title: "Clean caches and logs",
+        title: String(localized: "Clean caches and logs"),
         command: Command("mo", "clean"),
         preview: PreviewStep(command: Command("mo", "clean", "--dry-run")) { out in
             let items = cleanItems(out.stdout).map(\.text)
             let total = firstMatch(#"Potential space: ([0-9.]+[KMGT]?B)\+?(?: · ([0-9,]+) items?)?"#, in: out.stdout)
             let count = (total?.count ?? 0) > 1 ? total![1] : "\(items.count)"
             let size = total.map { " (\(spaced($0[0])))" } ?? ""
-            return Preview(items: items, message: "This removes \(count) items\(size) of caches, logs and leftovers. Run?")
+            return Preview(items: items, message: String(localized: "This removes \(count) items\(size) of caches, logs and leftovers. Run?"))
         },
         summarize: { out, d in
-            if let m = firstMatch(#"Removed: ([0-9.]+[KMGT]?B)"#, in: out.stdout) { return "\(spaced(m[0])) freed in \(formatDuration(d))." }
-            return "Cleanup finished in \(formatDuration(d))."
+            if let m = firstMatch(#"Removed: ([0-9.]+[KMGT]?B)"#, in: out.stdout) { return String(localized: "\(spaced(m[0])) freed in \(formatDuration(d)).") }
+            return String(localized: "Cleanup finished in \(formatDuration(d)).")
         }
     )
 
     /// `mo purge` refuses to delete without a terminal unless given `--yes`; the dry-run preview is the confirmation.
     public static let purge = Action(
-        title: "Purge project artifacts",
+        title: String(localized: "Purge project artifacts"),
         command: Command("mo", "purge", "--yes"),
         preview: PreviewStep(command: Command("mo", "purge", "--dry-run")) { out in
             let items = out.stdout.split(separator: "\n").compactMap { line -> String? in
@@ -41,11 +41,13 @@ extension Mole {
                 return "\(line[r.upperBound..<comma.lowerBound]) (\(line[comma.upperBound...]))"
             }
             let size = firstMatch(#"Would free approximately: ([0-9.]+[KMGT]?B)"#, in: out.stdout).map { " (\(spaced($0[0])))" } ?? ""
-            return Preview(items: items, message: "This removes \(items.count) project \(items.count == 1 ? "artifact" : "artifacts")\(size). Run?")
+            return Preview(items: items, message: items.count == 1
+                ? String(localized: "This removes 1 project artifact\(size). Run?")
+                : String(localized: "This removes \(items.count) project artifacts\(size). Run?"))
         },
         summarize: { out, d in
-            if let m = firstMatch(#"Estimated space freed: ([0-9.]+[KMGT]?B)"#, in: out.stdout) { return "\(spaced(m[0])) freed in \(formatDuration(d))." }
-            return "Purge finished in \(formatDuration(d))."
+            if let m = firstMatch(#"Estimated space freed: ([0-9.]+[KMGT]?B)"#, in: out.stdout) { return String(localized: "\(spaced(m[0])) freed in \(formatDuration(d)).") }
+            return String(localized: "Purge finished in \(formatDuration(d)).")
         }
     )
 
@@ -95,10 +97,11 @@ func parseSize(_ s: String) -> Int64 {
     return Int64((value * scale).rounded())
 }
 
-/// "5.05GB" -> "5.05 GB".
+/// "5.05GB" -> "5.05 GB" ("5,05 GB" in a Portuguese UI), keeping the CLI's precision.
 func spaced(_ size: String) -> String {
-    guard let unit = size.firstIndex(where: \.isLetter) else { return size }
-    return "\(size[..<unit]) \(size[unit...])"
+    guard let unit = size.firstIndex(where: \.isLetter), let value = Double(size[..<unit]) else { return size }
+    let digits = size[..<unit].split(separator: ".").dropFirst().first?.count ?? 0
+    return "\(value.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(uiLocale))) \(size[unit...])"
 }
 
 /// Capture groups of the first match, nil when there is none (unmatched optional groups are left out).

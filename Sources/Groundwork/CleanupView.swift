@@ -43,12 +43,12 @@ private struct HealthPanel: View {
                             Text("\(h.model) · up \(h.uptime)").font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    Gauge(label: "CPU", percent: h.cpuUsage, detail: String(format: "%.0f%%", h.cpuUsage))
+                    Gauge(label: "CPU", percent: h.cpuUsage, detail: "\(Int(h.cpuUsage.rounded()))%")
                     Gauge(label: "Memory", percent: h.memoryUsedPercent,
-                          detail: String(format: "%.0f%% · pressure %@", h.memoryUsedPercent, h.memoryPressure))
+                          detail: String(localized: "\(Int(h.memoryUsedPercent.rounded()))% · pressure \(h.memoryPressure)"))
                     if let used = h.diskUsed, let total = h.diskTotal, let pct = h.diskUsedPercent {
                         Gauge(label: "Disk", percent: pct,
-                              detail: "\(bytes(total - used)) free of \(bytes(total))")
+                              detail: String(localized: "\(bytes(total - used)) free of \(bytes(total))"))
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -63,7 +63,7 @@ private struct HealthPanel: View {
 }
 
 struct Gauge: View {
-    let label: String
+    let label: LocalizedStringKey
     let percent: Double
     let detail: String
 
@@ -92,7 +92,7 @@ private struct DiskMapView: View {
                         Button { trail.removeLast() } label: { Label("Back", systemImage: "chevron.left") }
                             .buttonStyle(.borderless)
                     }
-                    Text(trail.last.map { $0.path == "/" ? "Whole Mac" : $0.path } ?? "Where did my space go?")
+                    Text(trail.last.map { $0.path == "/" ? String(localized: "Whole Mac") : $0.path } ?? String(localized: "Where did my space go?"))
                         .font(.mono(.callout)).lineLimit(1).truncationMode(.head)
                     Spacer()
                     if loading { ProgressView().controlSize(.small) }

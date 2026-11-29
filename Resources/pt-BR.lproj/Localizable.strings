@@ -1,0 +1,188 @@
+/* Groundwork, Brazilian Portuguese. Keys are the English source strings; %@ is text, %lld a whole number. */
+
+/* Sidebar and modules */
+"Overview" = "Visão geral";
+"Homebrew" = "Homebrew";
+"Cleanup" = "Limpeza";
+"Local Services" = "Serviços locais";
+
+/* Action sheet */
+"Preview first with `%@`, nothing is deleted until you confirm." = "Primeiro uma prévia com `%@`, nada é apagado até você confirmar.";
+"Cancel" = "Cancelar";
+"Preview" = "Prévia";
+"Run" = "Rodar";
+"Stop" = "Parar";
+"Done" = "OK";
+"Cancelled." = "Cancelado.";
+"Previewing…" = "Gerando prévia…";
+"Running… see live output in the Console." = "Rodando… acompanhe a saída ao vivo no Console.";
+"Copy command" = "Copiar comando";
+
+/* Action flow and errors */
+"Nothing to clean up." = "Nada para limpar.";
+"`%@` exited with code %@. See output in Console." = "`%@` saiu com código %@. Veja a saída no Console.";
+"Exited with code %@." = "Saiu com código %@.";
+"%@ is not installed." = "%@ não está instalado.";
+"`%@` failed: %@" = "`%@` falhou: %@";
+"`%@` exited with code %@%@" = "`%@` saiu com código %@%@";
+"`%@` exited with code %@" = "`%@` saiu com código %@";
+"(%@ lines of output parsed by Groundwork)" = "(%@ linhas de saída lidas pelo Groundwork)";
+
+/* Homebrew actions */
+"Clean up Homebrew" = "Limpar o Homebrew";
+"This removes 1 item%@ from Homebrew. Run?" = "Isso remove 1 item%@ do Homebrew. Rodar?";
+"This removes %lld items%@ from Homebrew. Run?" = "Isso remove %lld itens%@ do Homebrew. Rodar?";
+"%@ freed in %@." = "%@ liberados em %@.";
+"Homebrew cleanup finished in %@." = "Limpeza do Homebrew concluída em %@.";
+"Upgrade %@" = "Atualizar %@";
+"%@ updated in %@." = "%@ atualizado em %@.";
+"Upgrade all packages" = "Atualizar todos os pacotes";
+"1 package updated in %@." = "1 pacote atualizado em %@.";
+"%lld packages updated in %@." = "%lld pacotes atualizados em %@.";
+"Install %@" = "Instalar %@";
+"%@ installed in %@." = "%@ instalado em %@.";
+"Uninstall %@" = "Desinstalar %@";
+"This uninstalls %@. Run?" = "Isso desinstala %@. Rodar?";
+"%@ uninstalled." = "%@ desinstalado.";
+"Start %@" = "Iniciar %@";
+"Stop %@" = "Parar %@";
+"Restart %@" = "Reiniciar %@";
+"%@ started." = "%@ iniciado.";
+"%@ stopped." = "%@ parado.";
+"%@ restarted." = "%@ reiniciado.";
+
+/* Homebrew view */
+"All" = "Todos";
+"Outdated" = "Desatualizados";
+"Outdated (%lld)" = "Desatualizados (%lld)";
+"Formulae" = "Fórmulas";
+"Casks" = "Casks";
+"Services" = "Serviços";
+"Filter" = "Filtro";
+"Cache %@" = "Cache %@";
+"Clean up…" = "Limpar…";
+"Search packages" = "Buscar pacotes";
+"Install a package" = "Instalar um pacote";
+"Formula or cask name" = "Nome da fórmula ou do cask";
+"Install" = "Instalar";
+"Upgrade all" = "Atualizar tudo";
+"Upgrade all outdated packages" = "Atualizar todos os pacotes desatualizados";
+"Refresh" = "Atualizar lista";
+"Name" = "Nome";
+"Pinned" = "Fixado";
+"Kind" = "Tipo";
+"Cask" = "Cask";
+"Formula" = "Fórmula";
+"Installed" = "Instalado";
+"Latest" = "Mais recente";
+"Uninstall %@…" = "Desinstalar %@…";
+"Service" = "Serviço";
+"Status" = "Status";
+"No Homebrew services" = "Nenhum serviço do Homebrew";
+"Restart" = "Reiniciar";
+"Start" = "Iniciar";
+"started" = "rodando";
+"not loaded" = "não carregado";
+"stopped" = "parado";
+"scheduled" = "agendado";
+"error" = "erro";
+"unknown" = "desconhecido";
+"other" = "outro";
+
+/* Local Services */
+"Port" = "Porta";
+"Process" = "Processo";
+"brew: %@" = "brew: %@";
+"listening" = "escutando";
+"Address" = "Endereço";
+"Open localhost:%@" = "Abrir localhost:%@";
+"Stop %@…" = "Parar %@…";
+"Nothing is listening" = "Nenhuma porta em uso";
+"Port or process" = "Porta ou processo";
+"%@ (PID %@)" = "%@ (PID %@)";
+"%@ on port %@" = "%@ na porta %@";
+"This stops %@. Run?" = "Isso encerra %@. Rodar?";
+
+/* Cleanup */
+"System health" = "Saúde do sistema";
+"CPU" = "CPU";
+"Memory" = "Memória";
+"Disk" = "Disco";
+"%lld%% · pressure %@" = "%lld%% · pressão %@";
+"%@ free of %@" = "%@ livres de %@";
+"Disk map" = "Mapa do disco";
+"Whole Mac" = "Mac inteiro";
+"Where did my space go?" = "Para onde foi meu espaço?";
+"Analyze disk" = "Analisar disco";
+"Rescan" = "Analisar de novo";
+"Back" = "Voltar";
+"Scans with `mo analyze`, about 30 s for the whole Mac." = "Analisa com `mo analyze`, cerca de 30 s para o Mac inteiro.";
+"Partial scan: some folders could not be read (Full Disk Access may be needed)." = "Análise parcial: algumas pastas não puderam ser lidas (talvez seja preciso dar Acesso Total ao Disco).";
+"Large files" = "Arquivos grandes";
+"Free up space" = "Liberar espaço";
+"Clean caches and logs…" = "Limpar caches e logs…";
+"Purge project artifacts…" = "Remover artefatos de projetos…";
+"Check what can be freed" = "Ver o que dá para liberar";
+"Nothing to clean." = "Nada para limpar.";
+"%@ can be freed." = "%@ podem ser liberados.";
+"%@. Mole picks installers interactively, so run this in Terminal:" = "%@. O Mole escolhe os instaladores de forma interativa, então rode isto no Terminal:";
+"No installer files to clean." = "Nenhum instalador para limpar.";
+"Recent cleanups" = "Limpezas recentes";
+"Cleanup is powered by [Mole](https://github.com/tw93/Mole), run as your installed `mo`." = "A limpeza usa o [Mole](https://github.com/tw93/Mole), rodando o `mo` que você instalou.";
+"Clean caches and logs" = "Limpar caches e logs";
+"This removes %@ items%@ of caches, logs and leftovers. Run?" = "Isso remove %@ itens%@ de caches, logs e restos de apps. Rodar?";
+"Cleanup finished in %@." = "Limpeza concluída em %@.";
+"Purge project artifacts" = "Remover artefatos de projetos";
+"This removes 1 project artifact%@. Run?" = "Isso remove 1 artefato de projeto%@. Rodar?";
+"This removes %lld project artifacts%@. Run?" = "Isso remove %lld artefatos de projetos%@. Rodar?";
+"Purge finished in %@." = "Remoção concluída em %@.";
+
+/* Console */
+"Console" = "Console";
+"Output" = "Saída";
+"History" = "Histórico";
+"Clear" = "Limpar";
+"exit %@" = "saída %@";
+"cancelled" = "cancelado";
+"Select a run to see its output." = "Selecione uma execução para ver a saída.";
+
+/* Overview */
+"Free disk" = "Disco livre";
+"%lld%% used" = "%lld%% em uso";
+"Updates" = "Atualizações";
+"All packages current" = "Todos os pacotes em dia";
+"Homebrew packages outdated" = "Pacotes do Homebrew desatualizados";
+"Listening ports and brew services" = "Portas em uso e serviços do brew";
+"Keep awake" = "Manter acordado";
+"Off" = "Desligado";
+"On" = "Ligado";
+"From the menu bar" = "Pelo menu bar";
+"Command-line tools" = "Ferramentas de linha de comando";
+"Not installed" = "Não instalado";
+"Install…" = "Instalar…";
+
+/* Missing tools */
+"Install Mole" = "Instalar o Mole";
+"Mole is not installed. Install with brew?" = "O Mole não está instalado. Instalar com brew?";
+"Homebrew is needed first." = "Antes é preciso ter o Homebrew.";
+"Homebrew is not installed." = "O Homebrew não está instalado.";
+"Groundwork needs Homebrew. Run the official installer from brew.sh in Terminal, then relaunch:" = "O Groundwork precisa do Homebrew. Rode o instalador oficial do brew.sh no Terminal e abra o app de novo:";
+
+/* Menu bar */
+"Open Groundwork" = "Abrir o Groundwork";
+"Quit" = "Sair";
+"Listening" = "Em uso";
+"and %lld more" = "e mais %lld";
+"Quick maintenance…" = "Manutenção rápida…";
+"Homebrew cleanup and Mole clean, each previewed before anything is removed" = "Limpeza do Homebrew e do Mole, cada uma com prévia antes de remover qualquer coisa";
+"30 min" = "30 min";
+"1 h" = "1 h";
+"2 h" = "2 h";
+"PID" = "PID";
+"Until process ends" = "Até o processo terminar";
+"until %@" = "até %@";
+"until PID %@ exits" = "até o PID %@ terminar";
+"%@ · up %@" = "%@ · ligado há %@";
+
+/* Keyboard */
+"Go" = "Ir";

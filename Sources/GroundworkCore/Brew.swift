@@ -4,17 +4,19 @@ import Foundation
 public enum Brew {
     /// `brew cleanup`, previewed with `--dry-run`.
     public static let cleanup = Action(
-        title: "Clean up Homebrew",
+        title: String(localized: "Clean up Homebrew"),
         command: Command("brew", "cleanup"),
         preview: PreviewStep(command: Command("brew", "cleanup", "--dry-run")) { out in
             let items = out.stdout.split(separator: "\n").compactMap(cleanupItem)
             let total = approximate(in: out.stdout, verb: "would free")
             let size = total.map { " (\($0))" } ?? ""
-            return Preview(items: items, message: "This removes \(items.count) \(items.count == 1 ? "item" : "items")\(size) from Homebrew. Run?")
+            return Preview(items: items, message: items.count == 1
+                ? String(localized: "This removes 1 item\(size) from Homebrew. Run?")
+                : String(localized: "This removes \(items.count) items\(size) from Homebrew. Run?"))
         },
         summarize: { out, duration in
-            if let freed = approximate(in: out.stdout, verb: "has freed") { return "\(freed) freed in \(formatDuration(duration))." }
-            return "Homebrew cleanup finished in \(formatDuration(duration))."
+            if let freed = approximate(in: out.stdout, verb: "has freed") { return String(localized: "\(freed) freed in \(formatDuration(duration)).") }
+            return String(localized: "Homebrew cleanup finished in \(formatDuration(duration)).")
         }
     )
 
@@ -35,10 +37,14 @@ public enum Brew {
     }
 }
 
-/// "0.4 s" under ten seconds, "14 s" above.
+/// "0.4 s" under ten seconds, "14 s" above; the decimal separator follows the UI language.
 public func formatDuration(_ seconds: TimeInterval) -> String {
-    seconds < 10 ? String(format: "%.1f s", seconds) : String(format: "%.0f s", seconds)
+    "\(seconds.formatted(.number.precision(.fractionLength(seconds < 10 ? 1 : 0)).locale(uiLocale))) s"
 }
+
+/// Locale of the language the UI is shown in (English or Portuguese), not the region: numbers in a sentence
+/// must match the sentence's language.
+public var uiLocale: Locale { Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en") }
 
 public struct Package: Identifiable, Equatable, Sendable {
     public enum Kind: String, Sendable { case formula, cask }
@@ -107,29 +113,30 @@ extension Brew {
     }
 
     public static func upgrade(_ p: Package) -> Action {
-        Action(title: "Upgrade \(p.name)", command: Command("brew", ["upgrade"] + p.kindFlag + [p.name])) { _, d in
-            "\(p.name) updated in \(formatDuration(d))."
+        Action(title: String(localized: "Upgrade \(p.name)"), command: Command("brew", ["upgrade"] + p.kindFlag + [p.name])) { _, d in
+            String(localized: "\(p.name) updated in \(formatDuration(d)).")
         }
     }
 
     public static func upgradeAll(count: Int) -> Action {
-        Action(title: "Upgrade all packages", command: Command("brew", "upgrade")) { _, d in
-            "\(count) \(count == 1 ? "package" : "packages") updated in \(formatDuration(d))."
+        Action(title: String(localized: "Upgrade all packages"), command: Command("brew", "upgrade")) { _, d in
+            count == 1 ? String(localized: "1 package updated in \(formatDuration(d)).")
+                : String(localized: "\(count) packages updated in \(formatDuration(d)).")
         }
     }
 
     public static func install(_ name: String) -> Action {
-        Action(title: "Install \(name)", command: Command("brew", "install", name)) { _, d in
-            "\(name) installed in \(formatDuration(d))."
+        Action(title: String(localized: "Install \(name)"), command: Command("brew", "install", name)) { _, d in
+            String(localized: "\(name) installed in \(formatDuration(d)).")
         }
     }
 
     /// Destructive: no dry-run exists, so the preview names exactly what goes.
     public static func uninstall(_ p: Package) -> Action {
         let label = "\(p.name) \(p.installedVersion)"
-        return Action(title: "Uninstall \(p.name)", command: Command("brew", ["uninstall"] + p.kindFlag + [p.name]),
-                      preview: PreviewStep(command: nil) { _ in Preview(items: [label], message: "This uninstalls \(label). Run?") },
-                      summarize: { _, _ in "\(p.name) uninstalled." })
+        return Action(title: String(localized: "Uninstall \(p.name)"), command: Command("brew", ["uninstall"] + p.kindFlag + [p.name]),
+                      preview: PreviewStep(command: nil) { _ in Preview(items: [label], message: String(localized: "This uninstalls \(label). Run?")) },
+                      summarize: { _, _ in String(localized: "\(p.name) uninstalled.") })
     }
 
     // Only the fields Groundwork reads from brew's JSON v2.

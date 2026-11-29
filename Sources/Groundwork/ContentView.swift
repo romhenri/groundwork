@@ -16,15 +16,14 @@ enum Module: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @State private var selection: Module? = .overview
     @AppStorage("consoleOpen") private var consoleOpen = true
 
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            List(Module.allCases, selection: $selection) { module in
+            List(Module.allCases, selection: $model.module) { module in
                 Label {
-                    Text(module.rawValue)
+                    Text(LocalizedStringKey(module.rawValue))
                 } icon: {
                     // Monochrome symbols. The selected row uses the native highlight (the user's system accent):
                     // a clay selection needs NSAccentColorName from an asset catalog, which needs Xcode's actool.
@@ -34,7 +33,7 @@ struct ContentView: View {
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             VStack(spacing: 0) {
-                detail(selection ?? .overview).frame(maxWidth: .infinity, maxHeight: .infinity)
+                detail(model.module ?? .overview).frame(maxWidth: .infinity, maxHeight: .infinity)
                 ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
@@ -44,7 +43,7 @@ struct ContentView: View {
 
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
-        case .overview: OverviewView(select: { selection = $0 })
+        case .overview: OverviewView(select: { model.module = $0 })
         case .homebrew:
             if model.tools.first(where: { $0.name == "brew" })?.installed == false { MissingTool(tool: "brew") } else { HomebrewView() }
         case .services: ServicesView()
@@ -65,7 +64,8 @@ struct ToolsView: View {
                 ForEach(tools, id: \.name) { tool in
                     LabeledContent {
                         HStack {
-                            Text(tool.version ?? "Not installed").font(.mono(.callout))
+                            Group { if let v = tool.version { Text(v) } else { Text("Not installed") } }
+                                .font(.mono(.callout))
                                 .foregroundStyle(tool.installed ? Color.secondary : Color.warning)
                             if !tool.installed, let install = installAction(for: tool.name) {
                                 Button("Install…") { model.perform(install) }.controlSize(.small)
@@ -122,18 +122,18 @@ struct OverviewView: View {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
                     Card(title: "Free disk", symbol: "externaldrive",
                          value: model.disk.map { bytes($0.free) } ?? "…",
-                         detail: model.disk.map { String(format: "%.0f%% used", $0.usedFraction * 100) } ?? "",
+                         detail: model.disk.map { String(localized: "\(Int(($0.usedFraction * 100).rounded()))% used") } ?? "",
                          warn: model.disk?.isLow == true) { select(.cleanup) }
                     Card(title: "Updates", symbol: "shippingbox",
                          value: model.outdated.map(String.init) ?? "…",
-                         detail: model.outdated.map { $0 == 0 ? "All packages current" : "Homebrew packages outdated" } ?? "",
+                         detail: model.outdated.map { $0 == 0 ? String(localized: "All packages current") : String(localized: "Homebrew packages outdated") } ?? "",
                          warn: (model.outdated ?? 0) > 0) { select(.homebrew) }
                     Card(title: "Services", symbol: "network",
                          value: model.runningServices.map(String.init) ?? "…",
-                         detail: "Listening ports and brew services", warn: false) { select(.services) }
+                         detail: String(localized: "Listening ports and brew services"), warn: false) { select(.services) }
                     Card(title: "Keep awake", symbol: "cup.and.saucer",
-                         value: model.keepAwake.state == .off ? "Off" : "On",
-                         detail: model.keepAwake.command?.display ?? "From the menu bar", warn: false) {}
+                         value: model.keepAwake.state == .off ? String(localized: "Off") : String(localized: "On"),
+                         detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false) {}
                 }
                 ToolsView(tools: model.tools)
             }
@@ -144,7 +144,7 @@ struct OverviewView: View {
 }
 
 private struct Card: View {
-    let title: String
+    let title: LocalizedStringKey
     let symbol: String
     let value: String
     let detail: String

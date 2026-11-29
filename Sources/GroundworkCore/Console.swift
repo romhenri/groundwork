@@ -50,7 +50,7 @@ public final class Console {
             for (n, line) in errors.enumerated() { self?.append(id, Line(id: n, text: String(line), isError: true)) }
             let count = out.stdout.reduce(0) { $1 == "\n" ? $0 + 1 : $0 }
             if out.exitCode != nil {
-                self?.append(id, Line(id: errors.count, text: "(\(count) lines of output parsed by Groundwork)", isError: false))
+                self?.append(id, Line(id: errors.count, text: String(localized: "(\(String(count)) lines of output parsed by Groundwork)"), isError: false))
             }
             return out
         } : Task { @MainActor [weak self] in
@@ -114,7 +114,7 @@ public final class Console {
         guard let code = out.exitCode else { throw CancellationError() }
         guard code == 0 else {
             let reason = out.stderr.split(separator: "\n").first.map { ": \($0)" } ?? ""
-            throw CLIError.failed("`\(command.display)` exited with code \(code)\(reason)")
+            throw CLIError.failed(String(localized: "`\(command.display)` exited with code \(String(code))\(reason)"))
         }
         return Data(out.stdout.utf8)
     }

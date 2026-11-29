@@ -30,7 +30,7 @@ public enum Ports {
         guard let code = out.exitCode else { throw CancellationError() }
         // lsof exits 1 with no output when nothing is listening.
         if code == 1, out.stdout.isEmpty { return [] }
-        guard code == 0 else { throw CLIError.failed("`\(command.display)` exited with code \(code)") }
+        guard code == 0 else { throw CLIError.failed(String(localized: "`\(command.display)` exited with code \(String(code))")) }
         return parse(out.stdout)
     }
 
@@ -65,9 +65,9 @@ public enum Ports {
 
     /// Destructive: `kill <pid>` (SIGTERM, so the process can shut down cleanly).
     public static func stop(_ l: Listener) -> Action {
-        let who = "\(l.process) (PID \(l.pid))"
-        return Action(title: "Stop \(l.process)", command: Command("kill", "\(l.pid)"),
-                      preview: PreviewStep(command: nil) { _ in Preview(items: ["\(who) on port \(l.port)"], message: "This stops \(who). Run?") },
-                      summarize: { _, _ in "\(who) stopped." })
+        let who = String(localized: "\(l.process) (PID \(String(l.pid)))")
+        return Action(title: String(localized: "Stop \(l.process)"), command: Command("kill", "\(l.pid)"),
+                      preview: PreviewStep(command: nil) { _ in Preview(items: [String(localized: "\(who) on port \(String(l.port))")], message: String(localized: "This stops \(who). Run?")) },
+                      summarize: { _, _ in String(localized: "\(who) stopped.") })
     }
 }

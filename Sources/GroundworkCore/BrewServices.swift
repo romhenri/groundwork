@@ -38,10 +38,12 @@ extension Brew {
     }
 
     public static func service(_ verb: ServiceVerb, _ s: BrewService) -> Action {
-        let done = switch verb { case .start: "started"; case .stop: "stopped"; case .restart: "restarted" }
-        return Action(title: "\(verb.rawValue.capitalized) \(s.name)", command: Command("brew", "services", verb.rawValue, s.name)) { _, _ in
-            "\(s.name) \(done)."
+        let (title, done) = switch verb {
+        case .start: (String(localized: "Start \(s.name)"), String(localized: "\(s.name) started."))
+        case .stop: (String(localized: "Stop \(s.name)"), String(localized: "\(s.name) stopped."))
+        case .restart: (String(localized: "Restart \(s.name)"), String(localized: "\(s.name) restarted."))
         }
+        return Action(title: title, command: Command("brew", "services", verb.rawValue, s.name)) { _, _ in done }
     }
 }
 

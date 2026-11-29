@@ -31,7 +31,7 @@ public func installAction(for tool: String) -> Action? {
     switch tool {
     case "mo":
         let a = Brew.install("mole")
-        return Action(title: "Install Mole", command: a.command, summarize: a.summarize)
+        return Action(title: String(localized: "Install Mole"), command: a.command, summarize: a.summarize)
     default: return nil
     }
 }

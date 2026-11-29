@@ -109,7 +109,7 @@ private struct HistoryList: View {
             .scrollContentBackground(.hidden)
             .frame(minWidth: 260)
             ScrollView {
-                Text(history.records.first { $0.id == selected }?.output ?? "Select a run to see its output.")
+                Text(history.records.first { $0.id == selected }?.output ?? String(localized: "Select a run to see its output."))
                     .font(.mono(.caption)).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(10)
             }

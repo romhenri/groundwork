@@ -78,7 +78,7 @@ public final class ActionFlow: Identifiable {
             out = result
         }
         let preview = step.build(out)
-        phase = preview.items.isEmpty ? .finished("Nothing to clean up.") : .confirm(preview)
+        phase = preview.items.isEmpty ? .finished(String(localized: "Nothing to clean up.")) : .confirm(preview)
     }
 
     public func confirm() async {
@@ -109,16 +109,16 @@ public final class ActionFlow: Identifiable {
             let out = try await console.run(command)
             guard let code = out.exitCode else { phase = .cancelled; return nil }
             if code == 0 { return out }
-            phase = .failed("`\(command.display)` exited with code \(code). See output in Console.")
+            phase = .failed(String(localized: "`\(command.display)` exited with code \(String(code)). See output in Console."))
             if command == action.command {
                 history.append(RunRecord(title: action.title, command: command.display, started: started,
                                          duration: Date().timeIntervalSince(started), exitCode: code,
-                                         summary: "Exited with code \(code).", output: out.stdout + out.stderr))
+                                         summary: String(localized: "Exited with code \(String(code)).") , output: out.stdout + out.stderr))
             }
         } catch CLIError.notFound(let name) {
-            phase = .failed("\(name) is not installed.")
+            phase = .failed(String(localized: "\(name) is not installed."))
         } catch {
-            phase = .failed("`\(command.display)` failed: \(error)")
+            phase = .failed(String(localized: "`\(command.display)` failed: \(String(describing: error))"))
         }
         return nil
     }

@@ -38,7 +38,7 @@ struct HomebrewView: View {
             HStack {
                 Picker("Filter", selection: $filter) {
                     ForEach(Filter.allCases, id: \.self) { f in
-                        Text(f == .outdated && !outdated.isEmpty ? "Outdated (\(outdated.count))" : f.rawValue).tag(f)
+                        Group { if f == .outdated && !outdated.isEmpty { Text("Outdated (\(outdated.count))") } else { Text(LocalizedStringKey(f.rawValue)) } }.tag(f)
                     }
                 }
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
@@ -152,7 +152,7 @@ struct ServiceStatus: View {
         case .scheduled: .warning
         default: .secondary
         }
-        Label(status == .notLoaded ? "not loaded" : status.rawValue, systemImage: "circle.fill")
+        Label(LocalizedStringKey(status == .notLoaded ? "not loaded" : status.rawValue), systemImage: "circle.fill")
             .labelStyle(StatusDot(color: color))
     }
 
