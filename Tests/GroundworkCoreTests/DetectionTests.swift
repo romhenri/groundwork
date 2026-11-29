@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 import GroundworkCore
 
@@ -29,4 +30,29 @@ import GroundworkCore
     let out = try await console.run(list, quiet: true)
     #expect(out.stdout == "{\n}\n")
     #expect(console.sessions[0].lines.map(\.text) == ["Warning: x", "(2 lines of output parsed by Groundwork)"])
+}
+
+@MainActor @Test func missingMoleInstallsThroughBrewAndIsDetectedAfterwards() async {
+    let runner = FakeRunner([
+        Command("brew", "--version"): .init(stdout: "Homebrew 7.0.17\n"),
+        Command("brew", "install", "mole"): .init(stdout: "==> Pouring mole\n"),
+    ])
+    let console = Console(runner: runner)
+    #expect(await detectTools(console: console)[1].installed == false)
+
+    let install = try! #require(installAction(for: "mo"))
+    #expect(install.command == Command("brew", "install", "mole"))
+    #expect(install.title == "Install Mole")
+    let flow = ActionFlow(install, console: console,
+                          history: History(file: FileManager.default.temporaryDirectory.appendingPathComponent("gw-\(UUID()).json")))
+    await flow.start()
+    #expect(flow.phase == .finished("mole installed in 0.0 s."))
+
+    runner.set(Command("mo", "--version"), .init(stdout: "Mole version 1.73.0\n")) // now on disk
+    #expect(await detectTools(console: console)[1] == ToolStatus(name: "mo", version: "Mole version 1.73.0"))
+}
+
+@Test func homebrewItselfIsNeverInstalledByGroundwork() {
+    #expect(installAction(for: "brew") == nil)
+    #expect(homebrewInstallCommand.hasPrefix("/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""))
 }

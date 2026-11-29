@@ -38,14 +38,15 @@ struct ContentView: View {
                 ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
-        .sheet(item: $model.flow) { flow in ActionSheet(flow: flow, console: model.console) }
+        .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in ActionSheet(flow: flow, console: model.console) }
         .tint(.clay)
     }
 
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
         case .overview: ToolsView(tools: model.tools)
-        case .homebrew: HomebrewView()
+        case .homebrew:
+            if model.tools.first(where: { $0.name == "brew" })?.installed == false { MissingTool(tool: "brew") } else { HomebrewView() }
         case .services: ServicesView()
         case .cleanup: CleanupView()
         }
@@ -54,6 +55,7 @@ struct ContentView: View {
 
 /// Which CLIs were found at launch, with their versions.
 struct ToolsView: View {
+    @Environment(AppModel.self) private var model
     let tools: [ToolStatus]
 
     var body: some View {
@@ -62,8 +64,14 @@ struct ToolsView: View {
                 if tools.isEmpty { ProgressView().controlSize(.small) }
                 ForEach(tools, id: \.name) { tool in
                     LabeledContent {
-                        Text(tool.version ?? "Not installed").font(.mono(.callout))
-                            .foregroundStyle(tool.installed ? Color.secondary : Color.warning)
+                        HStack {
+                            Text(tool.version ?? "Not installed").font(.mono(.callout))
+                                .foregroundStyle(tool.installed ? Color.secondary : Color.warning)
+                            if !tool.installed, let install = installAction(for: tool.name) {
+                                Button("Install…") { model.perform(install) }.controlSize(.small)
+                                    .disabled(tools.first { $0.name == "brew" }?.installed != true)
+                            }
+                        }
                     } label: {
                         Label(tool.name, systemImage: tool.installed ? "checkmark.circle.fill" : "exclamationmark.circle")
                             .font(.mono())
@@ -73,5 +81,33 @@ struct ToolsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+}
+
+/// Shown instead of a module whose CLI is missing: Mole installs through brew, Homebrew only shows its command.
+struct MissingTool: View {
+    @Environment(AppModel.self) private var model
+    let tool: String
+
+    private var brewInstalled: Bool { model.tools.first { $0.name == "brew" }?.installed == true }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            if let install = installAction(for: tool) {
+                Image(systemName: "shippingbox").font(.largeTitle).foregroundStyle(.secondary)
+                Text("Mole is not installed. Install with brew?").font(.title3)
+                CommandBox(command: install.command).frame(maxWidth: 420)
+                Button("Install") { model.perform(install) }.keyboardShortcut(.defaultAction).disabled(!brewInstalled)
+                if !brewInstalled { Text("Homebrew is needed first.").foregroundStyle(.secondary) }
+            } else {
+                Image(systemName: "mug").font(.largeTitle).foregroundStyle(.secondary)
+                Text("Homebrew is not installed.").font(.title3)
+                Text("Groundwork needs Homebrew. Run the official installer from brew.sh in Terminal, then relaunch:")
+                    .foregroundStyle(.secondary).multilineTextAlignment(.center)
+                CommandBox(text: homebrewInstallCommand).frame(maxWidth: 560)
+            }
+        }
+        .padding(30)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

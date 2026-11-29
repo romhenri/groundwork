@@ -9,9 +9,7 @@ struct CleanupView: View {
     var body: some View {
         switch moInstalled {
         case nil: ProgressView()
-        case false?:
-            ContentUnavailableView("Mole is not installed", systemImage: "externaldrive",
-                                   description: Text("Cleanup uses Mole (`mo`). Install it with `brew install mole`."))
+        case false?: MissingTool(tool: "mo")
         case true?:
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {

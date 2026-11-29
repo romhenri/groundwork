@@ -24,3 +24,17 @@ public func detectTools(console: Console, tools: [String] = requiredTools) async
     }
     return result
 }
+
+/// How to install a missing tool with Homebrew, or nil for Homebrew itself (Groundwork never runs a remote
+/// install script; the user copies the official command instead).
+public func installAction(for tool: String) -> Action? {
+    switch tool {
+    case "mo":
+        let a = Brew.install("mole")
+        return Action(title: "Install Mole", command: a.command, summarize: a.summarize)
+    default: return nil
+    }
+}
+
+/// The official command from brew.sh, shown for the user to copy and run themselves.
+public let homebrewInstallCommand = #"/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)""#

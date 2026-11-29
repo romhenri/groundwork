@@ -67,15 +67,18 @@ struct ActionSheet: View {
 
 /// The exact command, selectable and copyable.
 struct CommandBox: View {
-    let command: Command
+    let text: String
+
+    init(command: Command) { text = command.display }
+    init(text: String) { self.text = text }
 
     var body: some View {
         HStack {
-            Text(command.display).font(.mono()).textSelection(.enabled)
+            Text(text).font(.mono()).textSelection(.enabled)
             Spacer()
             Button {
                 NSPasteboard.general.clearContents()
-                NSPasteboard.general.setString(command.display, forType: .string)
+                NSPasteboard.general.setString(text, forType: .string)
             } label: { Image(systemName: "doc.on.doc") }
             .buttonStyle(.borderless)
             .help("Copy command")

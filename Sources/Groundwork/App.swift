@@ -53,6 +53,11 @@ final class AppModel {
     func detect() async { tools = await detectTools(console: console) }
 
     func perform(_ action: Action) { flow = ActionFlow(action, console: console, history: history) }
+
+    /// After an install, look for the tools again so the module comes alive without a relaunch.
+    func flowClosed() {
+        if tools.contains(where: { !$0.installed }) { Task { await detect() } }
+    }
 }
 
 struct MenuBarContent: View {
