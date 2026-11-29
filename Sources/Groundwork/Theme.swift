@@ -1,0 +1,70 @@
+import AppKit
+import SwiftUI
+
+// Visual identity, "quiet workshop": warm earth tones over native macOS. Single source for UI and icon.
+extension NSColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+    }
+}
+
+extension Color {
+    static let clay = Color(nsColor: NSColor(hex: 0xC2703D))
+    static let clayDark = Color(nsColor: NSColor(hex: 0x8E4A22))
+    static let consoleBackground = Color(nsColor: NSColor(hex: 0x16130F))
+    static let success = Color(nsColor: NSColor(hex: 0x3FA66B))
+    static let warning = Color(nsColor: NSColor(hex: 0xD9A23A))
+    static let danger = Color(nsColor: NSColor(hex: 0xD2553F))
+}
+
+extension Font {
+    /// Commands, paths, sizes and Console output: SF Mono with tabular digits so columns line up.
+    static func mono(_ style: Font.TextStyle = .body) -> Font { .system(style, design: .monospaced).monospacedDigit() }
+}
+
+// App icon: layered clay strata with a `>_` cursor rising from the top layer. No mole, so it never
+// reads as an official Mole product. bundle.sh renders it via `Groundwork --render-icon out.png`.
+private let size: CGFloat = 1024
+
+@MainActor let appIcon = NSImage(size: NSSize(width: size, height: size), flipped: false) { _ in
+    let body = NSRect(x: 100, y: 100, width: 824, height: 824)
+    let squircle = NSBezierPath(roundedRect: body, xRadius: 185, yRadius: 185)
+    let shadow = NSShadow()
+    shadow.shadowColor = .black.withAlphaComponent(0.25)
+    shadow.shadowBlurRadius = 20
+    shadow.shadowOffset = NSSize(width: 0, height: -8)
+    NSGraphicsContext.saveGraphicsState()
+    shadow.set()
+    NSColor(hex: 0xF3EDE4).setFill()
+    squircle.fill()
+    NSGraphicsContext.restoreGraphicsState()
+
+    // Strata, darkest at the bottom, each top edge a gentle wave.
+    NSGraphicsContext.saveGraphicsState()
+    squircle.addClip()
+    let layers: [(UInt32, CGFloat)] = [(0xD9955F, 540), (0xC2703D, 430), (0xA85B2E, 320), (0x8E4A22, 210)]
+    for (i, (hex, top)) in layers.enumerated() {
+        let path = NSBezierPath()
+        path.move(to: CGPoint(x: 100, y: 100))
+        path.line(to: CGPoint(x: 100, y: top))
+        let swing: CGFloat = i.isMultiple(of: 2) ? 18 : -18
+        path.curve(to: CGPoint(x: 924, y: top),
+                   controlPoint1: CGPoint(x: 370, y: top + swing), controlPoint2: CGPoint(x: 650, y: top - swing))
+        path.line(to: CGPoint(x: 924, y: 100))
+        path.close()
+        NSColor(hex: hex).setFill()
+        path.fill()
+    }
+    NSGraphicsContext.restoreGraphicsState()
+
+    let font = NSFont.monospacedSystemFont(ofSize: 250, weight: .bold)
+    let cursor = NSAttributedString(string: ">_", attributes: [.font: font, .foregroundColor: NSColor(hex: 0x16130F)])
+    let w = cursor.size().width
+    cursor.draw(at: CGPoint(x: (size - w) / 2, y: 545))
+    return true
+}
+
+@MainActor func renderIcon(to path: String) throws {
+    let rep = NSBitmapImageRep(data: appIcon.tiffRepresentation!)!
+    try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+}

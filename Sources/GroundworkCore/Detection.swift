@@ -1,0 +1,26 @@
+public struct ToolStatus: Sendable, Equatable {
+    public let name: String
+    /// First non-empty line of `--version`, nil when the tool is not installed.
+    public let version: String?
+    public init(name: String, version: String?) {
+        self.name = name
+        self.version = version
+    }
+    public var installed: Bool { version != nil }
+}
+
+/// CLIs the MVP modules depend on.
+public let requiredTools = ["brew", "mo"]
+
+@MainActor
+public func detectTools(console: Console, tools: [String] = requiredTools) async -> [ToolStatus] {
+    var result: [ToolStatus] = []
+    for tool in tools {
+        guard console.runner.locate(tool) != nil,
+              let out = try? await console.run(Command(tool, "--version")), out.exitCode == 0
+        else { result.append(ToolStatus(name: tool, version: nil)); continue }
+        let version = out.stdout.split(separator: "\n").first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        result.append(ToolStatus(name: tool, version: version.map(String.init) ?? tool))
+    }
+    return result
+}
