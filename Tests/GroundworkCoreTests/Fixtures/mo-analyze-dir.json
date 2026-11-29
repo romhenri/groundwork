@@ -1,0 +1,15 @@
+{
+  "scan_status": "complete",
+  "path": "/Users/dev/Dev",
+  "overview": false,
+  "entries": [
+    {"scan_status": "complete", "name": "web-app", "path": "/Users/dev/Dev/web-app", "size": 929462045, "is_dir": true},
+    {"scan_status": "complete", "name": "api", "path": "/Users/dev/Dev/api", "size": 893934406, "is_dir": true},
+    {"scan_status": "complete", "name": "notes.md", "path": "/Users/dev/Dev/notes.md", "size": 4096, "is_dir": false}
+  ],
+  "large_files": [
+    {"name": "dump.sql.zip", "path": "/Users/dev/Dev/api/backups/dump.sql.zip", "size": 24571497}
+  ],
+  "total_size": 1823400547,
+  "total_files": 14493
+}

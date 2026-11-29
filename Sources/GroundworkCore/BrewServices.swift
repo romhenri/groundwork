@@ -28,7 +28,7 @@ extension Brew {
 
     @MainActor
     public static func loadServices(console: Console) async throws -> [BrewService] {
-        try parseServices(try await json(servicesCommand, console))
+        try parseServices(try await console.query(servicesCommand))
     }
 
     /// Sorted by name. brew prints nothing at all when there are no services.

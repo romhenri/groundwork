@@ -47,7 +47,7 @@ struct ContentView: View {
         case .overview: ToolsView(tools: model.tools)
         case .homebrew: HomebrewView()
         case .services: ServicesView()
-        default: ContentUnavailableView(module.rawValue, systemImage: module.symbol, description: Text("Coming soon."))
+        case .cleanup: CleanupView()
         }
     }
 }

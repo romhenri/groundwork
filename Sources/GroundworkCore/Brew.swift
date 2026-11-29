@@ -75,8 +75,8 @@ extension Brew {
     /// Installed formulae and casks, with outdated ones carrying their newer version, sorted by name.
     @MainActor
     public static func loadPackages(console: Console) async throws -> [Package] {
-        async let installed = json(infoInstalled, console)
-        async let outdated = json(outdatedCommand, console)
+        async let installed = console.query(infoInstalled)
+        async let outdated = console.query(outdatedCommand)
         return try await parsePackages(installed: installed, outdated: outdated)
     }
 
@@ -132,17 +132,6 @@ extension Brew {
         return Action(title: "Uninstall \(p.name)", command: Command("brew", ["uninstall"] + p.kindFlag + [p.name]),
                       preview: PreviewStep(command: nil) { _ in Preview(items: [label], message: "This uninstalls \(label). Run?") },
                       summarize: { _, _ in "\(p.name) uninstalled." })
-    }
-
-    @MainActor
-    static func json(_ command: Command, _ console: Console) async throws -> Data {
-        let out = try await console.run(command, quiet: true)
-        guard let code = out.exitCode else { throw CancellationError() }
-        guard code == 0 else {
-            let reason = out.stderr.split(separator: "\n").first.map { ": \($0)" } ?? ""
-            throw CLIError.failed("`\(command.display)` exited with code \(code)\(reason)")
-        }
-        return Data(out.stdout.utf8)
     }
 
     // Only the fields Groundwork reads from brew's JSON v2.

@@ -1,0 +1,77 @@
+{
+  "scan_status": "partial",
+  "path": "/",
+  "overview": true,
+  "entries": [
+    {
+      "scan_status": "partial",
+      "name": "Home",
+      "path": "/Users/dev",
+      "size": 55470473216,
+      "is_dir": true
+    },
+    {
+      "scan_status": "complete",
+      "name": "Applications",
+      "path": "/Applications",
+      "size": 28529774592,
+      "is_dir": true
+    },
+    {
+      "scan_status": "partial",
+      "name": "System Library",
+      "path": "/Library",
+      "size": 11198160896,
+      "is_dir": true
+    },
+    {
+      "scan_status": "complete",
+      "name": "Docker Data",
+      "path": "/Users/dev/Library/Containers/com.docker.docker/Data",
+      "size": 7451516928,
+      "is_dir": true,
+      "insight": true
+    },
+    {
+      "scan_status": "complete",
+      "name": "Old Downloads (90d+)",
+      "path": "/Users/dev/Downloads",
+      "size": 734485681,
+      "is_dir": true,
+      "insight": true
+    },
+    {
+      "scan_status": "complete",
+      "name": "Homebrew Cache",
+      "path": "/Users/dev/Library/Caches/Homebrew",
+      "size": 396984320,
+      "is_dir": true,
+      "insight": true
+    },
+    {
+      "scan_status": "complete",
+      "name": "uv Cache",
+      "path": "/Users/dev/.cache/uv",
+      "size": 298893312,
+      "is_dir": true,
+      "insight": true,
+      "cleanable": true
+    },
+    {
+      "scan_status": "complete",
+      "name": "System Logs",
+      "path": "/Users/dev/Library/Logs",
+      "size": 28131328,
+      "is_dir": true,
+      "insight": true
+    },
+    {
+      "scan_status": "unavailable",
+      "name": "User Library",
+      "path": "/Users/dev/Library",
+      "size": 0,
+      "is_dir": true
+    }
+  ],
+  "total_size": 104108420273
+}

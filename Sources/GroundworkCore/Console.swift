@@ -78,6 +78,46 @@ public final class Console {
         }
     }
 
+    /// For endless commands (`--watch`): the session shows the command and stderr while stdout lines go to the
+    /// caller. Stopping iteration terminates the process.
+    public func stream(_ command: Command) -> AsyncThrowingStream<String, Error> {
+        let session = Session(command: command)
+        let id = session.id
+        sessions.append(session)
+        let runner = runner
+        return AsyncThrowingStream { c in
+            let task = Task { @MainActor [weak self] in
+                var n = 0
+                do {
+                    for try await event in runner.run(command) {
+                        switch event {
+                        case .stdout(let s): c.yield(s)
+                        case .stderr(let s): self?.append(id, Line(id: n, text: s, isError: true)); n += 1
+                        case .exit(let code): self?.finish(id, .exited(code))
+                        }
+                    }
+                    if self?.sessions.first(where: { $0.id == id })?.state == .running { self?.finish(id, .cancelled) }
+                    c.finish()
+                } catch {
+                    self?.finish(id, .failed("\(error)"))
+                    c.finish(throwing: error)
+                }
+            }
+            c.onTermination = { _ in task.cancel() }
+        }
+    }
+
+    /// A quiet data query: stdout as bytes for a parser, or an error naming the command, exit code and first stderr line.
+    func query(_ command: Command) async throws -> Data {
+        let out = try await run(command, quiet: true)
+        guard let code = out.exitCode else { throw CancellationError() }
+        guard code == 0 else {
+            let reason = out.stderr.split(separator: "\n").first.map { ": \($0)" } ?? ""
+            throw CLIError.failed("`\(command.display)` exited with code \(code)\(reason)")
+        }
+        return Data(out.stdout.utf8)
+    }
+
     public func cancel(_ id: UUID) { tasks[id]?.cancel() }
     public func cancelAll() { tasks.values.forEach { $0.cancel() } }
     public func clear() { sessions.removeAll { $0.state != .running } }

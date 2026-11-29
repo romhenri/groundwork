@@ -1,0 +1,32 @@
+{
+  "collected_at": "2026-11-29T19:10:57.195154-03:00",
+  "health_score": 80,
+  "health_score_msg": "Good: Memory Pressure, Disk Almost Full",
+  "uptime": "5d 17h",
+  "hardware": {
+    "model": "MacBook Air",
+    "cpu_model": "Apple M4",
+    "total_ram": "16.0 GB",
+    "disk_size": "228.3 GB"
+  },
+  "cpu": {
+    "usage": 17.365274573174926,
+    "core_count": 10
+  },
+  "memory": {
+    "used": 13216169984,
+    "total": 17179869184,
+    "used_percent": 76.9282341003418,
+    "pressure": "warn"
+  },
+  "disks": [
+    {
+      "mount": "/",
+      "used": 227123994624,
+      "total": 245107195904,
+      "used_percent": 92.66312797807723,
+      "external": false
+    }
+  ],
+  "trash_size": 0
+}
