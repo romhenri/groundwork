@@ -44,7 +44,7 @@ struct ContentView: View {
 
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
-        case .overview: ToolsView(tools: model.tools)
+        case .overview: OverviewView(select: { selection = $0 })
         case .homebrew:
             if model.tools.first(where: { $0.name == "brew" })?.installed == false { MissingTool(tool: "brew") } else { HomebrewView() }
         case .services: ServicesView()
@@ -59,8 +59,8 @@ struct ToolsView: View {
     let tools: [ToolStatus]
 
     var body: some View {
-        Form {
-            Section("Command-line tools") {
+        GroupBox("Command-line tools") {
+            VStack(alignment: .leading, spacing: 8) {
                 if tools.isEmpty { ProgressView().controlSize(.small) }
                 ForEach(tools, id: \.name) { tool in
                     LabeledContent {
@@ -80,7 +80,6 @@ struct ToolsView: View {
                 }
             }
         }
-        .formStyle(.grouped)
     }
 }
 
@@ -109,5 +108,62 @@ struct MissingTool: View {
         }
         .padding(30)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// Cards for the essentials; each opens its module.
+struct OverviewView: View {
+    @Environment(AppModel.self) private var model
+    let select: (Module) -> Void
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+                    Card(title: "Free disk", symbol: "externaldrive",
+                         value: model.disk.map { bytes($0.free) } ?? "…",
+                         detail: model.disk.map { String(format: "%.0f%% used", $0.usedFraction * 100) } ?? "",
+                         warn: model.disk?.isLow == true) { select(.cleanup) }
+                    Card(title: "Updates", symbol: "shippingbox",
+                         value: model.outdated.map(String.init) ?? "…",
+                         detail: model.outdated.map { $0 == 0 ? "All packages current" : "Homebrew packages outdated" } ?? "",
+                         warn: (model.outdated ?? 0) > 0) { select(.homebrew) }
+                    Card(title: "Services", symbol: "network",
+                         value: model.runningServices.map(String.init) ?? "…",
+                         detail: "Listening ports and brew services", warn: false) { select(.services) }
+                    Card(title: "Keep awake", symbol: "cup.and.saucer",
+                         value: model.keepAwake.state == .off ? "Off" : "On",
+                         detail: model.keepAwake.command?.display ?? "From the menu bar", warn: false) {}
+                }
+                ToolsView(tools: model.tools)
+            }
+            .padding(16)
+        }
+        .task { await model.refreshSummary() }
+    }
+}
+
+private struct Card: View {
+    let title: String
+    let symbol: String
+    let value: String
+    let detail: String
+    let warn: Bool
+    let open: () -> Void
+
+    var body: some View {
+        Button(action: open) {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(title, systemImage: symbol).foregroundStyle(.secondary)
+                Text(value).font(.system(size: 28, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(warn ? Color.warning : Color.primary)
+                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 }

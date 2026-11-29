@@ -38,6 +38,15 @@ final class AppModel {
     private(set) var tools: [ToolStatus] = []
     /// The action whose sheet is open.
     var flow: ActionFlow?
+    /// Actions waiting to open after the current sheet closes (quick maintenance).
+    private var queued: [Action] = []
+
+    // At-a-glance summary shared by Overview and the menu bar. nil = not loaded yet.
+    private(set) var disk = DiskSpace.startup()
+    private(set) var outdated: Int?
+    private(set) var listeners: [Listener]?
+    private(set) var runningServices: Int?
+    private var refreshing = false
 
     init() {
         keepAwake = KeepAwake(console: console)
@@ -54,9 +63,40 @@ final class AppModel {
 
     func perform(_ action: Action) { flow = ActionFlow(action, console: console, history: history) }
 
-    /// After an install, look for the tools again so the module comes alive without a relaunch.
+    /// Runs actions one after another, each with its own sheet, preview and confirmation.
+    func performAll(_ actions: [Action]) {
+        guard let first = actions.first else { return }
+        queued = Array(actions.dropFirst())
+        perform(first)
+    }
+
+    /// Homebrew cleanup, then Mole clean when Mole is installed.
+    func quickMaintenance() {
+        let mole = tools.first { $0.name == "mo" }?.installed == true
+        performAll([Brew.cleanup] + (mole ? [Mole.clean] : []))
+    }
+
     func flowClosed() {
+        // After an install, look for the tools again so the module comes alive without a relaunch.
         if tools.contains(where: { !$0.installed }) { Task { await detect() } }
+        if !queued.isEmpty {
+            let next = queued.removeFirst()
+            // Let the closing sheet finish dismissing before presenting the next one.
+            Task { try? await Task.sleep(for: .milliseconds(300)); perform(next) }
+        } else {
+            Task { await refreshSummary() }
+        }
+    }
+
+    func refreshSummary() async {
+        guard !refreshing else { return }
+        refreshing = true
+        defer { refreshing = false }
+        disk = DiskSpace.startup()
+        listeners = try? await Ports.load(console: console)
+        let services = (try? await Brew.loadServices(console: console)) ?? []
+        runningServices = (listeners?.count ?? 0) + services.filter { s in s.isRunning && !(listeners ?? []).contains { $0.pid == s.pid } }.count
+        if let packages = try? await Brew.loadPackages(console: console) { outdated = packages.filter(\.isOutdated).count }
     }
 }
 
@@ -66,6 +106,8 @@ struct MenuBarContent: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
+            MenuSummary()
+            Divider()
             KeepAwakeControls(awake: model.keepAwake)
             Divider()
             HStack {
@@ -79,6 +121,46 @@ struct MenuBarContent: View {
         }
         .padding(12)
         .frame(width: 300)
+        .task { await model.refreshSummary() }
+    }
+}
+
+/// Free disk, pending updates, active ports and quick maintenance.
+struct MenuSummary: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if let disk = model.disk {
+                LabeledContent("Free disk") {
+                    Text(bytes(disk.free)).font(.mono()).foregroundStyle(disk.isLow ? Color.warning : Color.primary)
+                }
+            }
+            LabeledContent("Updates") {
+                Text(model.outdated.map(String.init) ?? "…").font(.mono())
+                    .foregroundStyle((model.outdated ?? 0) > 0 ? Color.warning : Color.primary)
+            }
+            if let listeners = model.listeners, !listeners.isEmpty {
+                Text("Listening").font(.caption).foregroundStyle(.secondary)
+                ForEach(listeners.prefix(6)) { l in
+                    HStack {
+                        Text(String(l.port)).font(.mono()).frame(width: 52, alignment: .leading)
+                        Text(l.process).lineLimit(1)
+                        Spacer()
+                        Button { NSWorkspace.shared.open(l.url) } label: { Image(systemName: "safari") }.buttonStyle(.borderless)
+                    }
+                    .font(.callout)
+                }
+                if listeners.count > 6 { Text("and \(listeners.count - 6) more").font(.caption).foregroundStyle(.secondary) }
+            }
+            Button("Quick maintenance…") {
+                openWindow(id: "main")
+                NSApplication.shared.activate(ignoringOtherApps: true)
+                model.quickMaintenance()
+            }
+            .help("Homebrew cleanup and Mole clean, each previewed before anything is removed")
+        }
     }
 }
 
