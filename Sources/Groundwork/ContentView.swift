@@ -37,7 +37,7 @@ struct ContentView: View {
                 ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
-        .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in ActionSheet(flow: flow, console: model.console) }
+        .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in ActionSheet(flow: flow) }
         .tint(.clay)
     }
 

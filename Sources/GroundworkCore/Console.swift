@@ -30,19 +30,23 @@ public final class Console {
     public let runner: any CLIRunner
     public private(set) var sessions: [Session] = []
     private var tasks: [UUID: Task<Collected, Error>] = [:]
+    /// Long-lived runs (Keep Awake) that Cancel must not touch; only quitting stops them.
+    private var background: Set<UUID> = []
 
     public init(runner: any CLIRunner) { self.runner = runner }
 
-    public var isRunning: Bool { !tasks.isEmpty }
+    /// True while a foreground command runs (background runs like caffeinate don't count).
+    public var isRunning: Bool { tasks.keys.contains { !background.contains($0) } }
 
     /// Runs and streams into a new session. Returns the collected output; `exitCode` is nil when cancelled.
     /// `quiet` is for data queries (JSON for Groundwork to parse): the session shows the command, stderr and a
     /// line count instead of streaming thousands of lines through the UI.
     @discardableResult
-    public func run(_ command: Command, quiet: Bool = false) async throws -> Collected {
+    public func run(_ command: Command, quiet: Bool = false, background: Bool = false) async throws -> Collected {
         let session = Session(command: command)
         let id = session.id
         sessions.append(session)
+        if background { self.background.insert(id) }
         let runner = runner
         let task = quiet ? Task { @MainActor [weak self] in
             let out = try await runner.collect(command)
@@ -67,7 +71,10 @@ public final class Console {
             return out
         }
         tasks[id] = task
-        defer { tasks[id] = nil }
+        defer {
+            tasks[id] = nil
+            self.background.remove(id)
+        }
         do {
             // Cancelling the caller (e.g. Keep Awake's task) cancels the run and so terminates the process.
             let out = try await withTaskCancellationHandler { try await task.value } onCancel: { task.cancel() }
@@ -120,7 +127,10 @@ public final class Console {
     }
 
     public func cancel(_ id: UUID) { tasks[id]?.cancel() }
-    public func cancelAll() { tasks.values.forEach { $0.cancel() } }
+    /// Cancels the running actions; `includingBackground` also stops Keep Awake (used when quitting).
+    public func cancelAll(includingBackground: Bool = false) {
+        for (id, task) in tasks where includingBackground || !background.contains(id) { task.cancel() }
+    }
     public func clear() { sessions.removeAll { $0.state != .running } }
 
     private func append(_ id: UUID, _ line: Line) {

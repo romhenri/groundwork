@@ -39,7 +39,7 @@ public final class KeepAwake {
         state = active
         self.command = command
         let console = console
-        let task = Task { _ = try? await console.run(command) }
+        let task = Task { _ = try? await console.run(command, background: true) }
         current = task
         await task.value
         // Only the run that is still current may switch Keep Awake off.

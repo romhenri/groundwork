@@ -54,3 +54,19 @@ import GroundworkCore
     await second.value
     #expect(console.sessions.map(\.state) == [.cancelled, .cancelled])
 }
+
+@MainActor @Test func cancellingActionsLeavesKeepAwakeRunning() async {
+    let command = Command("caffeinate", "-di", "-t", "1800")
+    let runner = FakeRunner([command: .init(hangs: true)])
+    let console = Console(runner: runner)
+    let awake = KeepAwake(console: console)
+    let run = Task { await awake.run(for: 1800) }
+    await eventually { runner.executed == [command] }
+    #expect(!console.isRunning) // Keep Awake is background work, not a running action
+    console.cancelAll()
+    try? await Task.sleep(for: .milliseconds(50))
+    guard case .until = awake.state else { Issue.record("Keep Awake was cancelled with the actions"); return }
+    console.cancelAll(includingBackground: true) // what quitting does
+    await run.value
+    #expect(awake.state == .off)
+}

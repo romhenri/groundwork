@@ -64,7 +64,7 @@ final class AppModel {
         NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.keepAwake.stop()
-                self?.console.cancelAll()
+                self?.console.cancelAll(includingBackground: true)
             }
         }
     }

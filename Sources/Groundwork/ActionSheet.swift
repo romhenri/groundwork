@@ -6,8 +6,9 @@ import SwiftUI
 /// progress while output streams to the Console, then the summary.
 struct ActionSheet: View {
     let flow: ActionFlow
-    let console: Console
     @Environment(\.dismiss) private var dismiss
+    /// The preview or run in progress, so Stop cancels this action only.
+    @State private var work: Task<Void, Never>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
@@ -28,7 +29,7 @@ struct ActionSheet: View {
         case .ready:
             buttons {
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(flow.action.isDestructive ? "Preview" : "Run") { Task { await flow.start() } }
+                Button(flow.action.isDestructive ? "Preview" : "Run") { work = Task { await flow.start() } }
                     .keyboardShortcut(.defaultAction)
             }
         case .previewing, .running:
@@ -37,7 +38,7 @@ struct ActionSheet: View {
                 Text(flow.phase == .previewing ? "Previewing…" : "Running… see live output in the Console.")
                     .foregroundStyle(.secondary)
             }
-            buttons { Button("Stop", role: .cancel) { console.cancelAll() }.keyboardShortcut(.cancelAction) }
+            buttons { Button("Stop", role: .cancel) { work?.cancel() }.keyboardShortcut(.cancelAction) }
         case .confirm(let preview):
             Text(preview.message)
             List(preview.items, id: \.self) { Text($0).font(.mono(.caption)).lineLimit(1).truncationMode(.middle) }
@@ -45,11 +46,12 @@ struct ActionSheet: View {
                 .listStyle(.bordered)
             buttons {
                 Button("Cancel", role: .cancel) { flow.decline(); dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Run", role: .destructive) { Task { await flow.confirm() } }
+                Button("Run", role: .destructive) { work = Task { await flow.confirm() } }
                     .keyboardShortcut(.defaultAction).tint(.danger)
             }
         case .finished(let summary):
-            FinishedBanner(summary: summary, freedSpace: summary.contains(" freed in "))
+            // Dry-run actions (brew cleanup, mo clean, mo purge) are the ones that free space.
+            FinishedBanner(summary: summary, freedSpace: flow.action.preview?.command != nil)
             buttons { Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
         case .failed(let message):
             Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(Color.danger)
