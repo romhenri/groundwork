@@ -47,6 +47,11 @@ public struct Collected: Sendable, Equatable {
     public var stdout = ""
     public var stderr = ""
     public var exitCode: Int32?
+    public init(stdout: String = "", stderr: String = "", exitCode: Int32? = nil) {
+        self.stdout = stdout
+        self.stderr = stderr
+        self.exitCode = exitCode
+    }
 }
 
 extension CLIRunner {

@@ -1,0 +1,125 @@
+import Foundation
+import Observation
+
+/// What a destructive action would do, from its dry-run. No items means nothing to do.
+public struct Preview: Sendable, Equatable {
+    public var items: [String]
+    /// Confirmation copy stating the concrete effect, e.g. "This removes 214 items (6.2 GB). Run?"
+    public var message: String
+    public init(items: [String], message: String) {
+        self.items = items
+        self.message = message
+    }
+}
+
+/// How to preview a destructive action: a dry-run command if the CLI has one (nil for actions like
+/// uninstall or kill, whose preview is built from what is already known).
+public struct PreviewStep: Sendable {
+    public let command: Command?
+    public let build: @Sendable (Collected) -> Preview
+    public init(command: Command?, build: @escaping @Sendable (Collected) -> Preview) {
+        self.command = command
+        self.build = build
+    }
+}
+
+public struct Action: Sendable {
+    public let title: String
+    public let command: Command
+    /// Present exactly when the action deletes something; it then always previews and confirms.
+    public let preview: PreviewStep?
+    public let summarize: @Sendable (Collected, TimeInterval) -> String
+
+    public init(title: String, command: Command, preview: PreviewStep? = nil,
+                summarize: @escaping @Sendable (Collected, TimeInterval) -> String) {
+        self.title = title
+        self.command = command
+        self.preview = preview
+        self.summarize = summarize
+    }
+
+    public var isDestructive: Bool { preview != nil }
+}
+
+/// The one path every action takes: show command, preview + confirm if destructive, run, summarize, record.
+/// The real command is only executed from `start()` for non-destructive actions or from `confirm()` while a
+/// preview is awaiting confirmation, so a destructive action can never run unseen.
+@MainActor @Observable
+public final class ActionFlow: Identifiable {
+    public enum Phase: Equatable {
+        case ready, previewing, confirm(Preview), running, finished(String), failed(String), cancelled
+    }
+
+    public let action: Action
+    public private(set) var phase = Phase.ready
+    private let console: Console
+    private let history: History
+
+    public init(_ action: Action, console: Console, history: History) {
+        self.action = action
+        self.console = console
+        self.history = history
+    }
+
+    public var isDone: Bool {
+        switch phase {
+        case .finished, .failed, .cancelled: true
+        default: false
+        }
+    }
+
+    public func start() async {
+        guard phase == .ready else { return }
+        guard let step = action.preview else { return await execute() }
+        var out = Collected()
+        if let command = step.command {
+            phase = .previewing
+            guard let result = await runOrFail(command) else { return }
+            out = result
+        }
+        let preview = step.build(out)
+        phase = preview.items.isEmpty ? .finished("Nothing to clean up.") : .confirm(preview)
+    }
+
+    public func confirm() async {
+        guard case .confirm = phase else { return }
+        await execute()
+    }
+
+    public func decline() {
+        if case .confirm = phase { phase = .cancelled }
+    }
+
+    private func execute() async {
+        phase = .running
+        let started = Date()
+        guard let out = await runOrFail(action.command) else { return }
+        let duration = Date().timeIntervalSince(started)
+        let summary = action.summarize(out, duration)
+        phase = .finished(summary)
+        history.append(RunRecord(title: action.title, command: action.command.display, started: started,
+                                 duration: duration, exitCode: out.exitCode, summary: summary,
+                                 output: out.stdout + out.stderr))
+    }
+
+    /// Runs through the Console. Moves to `.failed` / `.cancelled` and returns nil unless it exited 0.
+    private func runOrFail(_ command: Command) async -> Collected? {
+        let started = Date()
+        do {
+            let out = try await console.run(command)
+            guard let code = out.exitCode else { phase = .cancelled; return nil }
+            if code == 0 { return out }
+            phase = .failed("`\(command.display)` exited with code \(code). See output in Console.")
+            if command == action.command {
+                history.append(RunRecord(title: action.title, command: command.display, started: started,
+                                         duration: Date().timeIntervalSince(started), exitCode: code,
+                                         summary: "Exited with code \(code).", output: out.stdout + out.stderr))
+            }
+        } catch CLIError.notFound(let name) {
+            phase = .failed("\(name) is not installed.")
+        } catch {
+            phase = .failed("`\(command.display)` failed: \(error)")
+        }
+        return nil
+    }
+}

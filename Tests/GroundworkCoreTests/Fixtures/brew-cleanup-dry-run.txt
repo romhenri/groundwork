@@ -1,0 +1,7 @@
+Would remove: /Users/dev/Library/Caches/Homebrew/node--24.2.0.arm64_sequoia.bottle.tar.gz (13.9MB)
+Would remove: /Users/dev/Library/Caches/Homebrew/python@3.13--3.13.5.arm64_sequoia.bottle.tar.gz (16.4MB)
+Would remove: /Users/dev/Library/Caches/Homebrew/downloads/0b7e1c2f--orbstack-1.11.3_19358_arm64.dmg (118.2MB)
+Would remove: /opt/homebrew/Cellar/node/24.2.0 (2,709 files, 72.9MB)
+Would remove (broken link): /opt/homebrew/bin/old-tool
+Would remove (empty directory): /opt/homebrew/share/old-tool
+==> This operation would free approximately 221.4MB of disk space.

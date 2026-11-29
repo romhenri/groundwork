@@ -30,9 +30,14 @@ struct GroundworkApp: App {
 @MainActor @Observable
 final class AppModel {
     let console = Console(runner: ProcessRunner())
+    let history = History()
     private(set) var tools: [ToolStatus] = []
+    /// The action whose sheet is open.
+    var flow: ActionFlow?
 
     func detect() async { tools = await detectTools(console: console) }
+
+    func perform(_ action: Action) { flow = ActionFlow(action, console: console, history: history) }
 }
 
 struct MenuBarContent: View {

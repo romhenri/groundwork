@@ -4,7 +4,9 @@ import SwiftUI
 /// Collapsible terminal-style panel with the live output of every command Groundwork runs.
 struct ConsolePanel: View {
     let console: Console
+    let history: History
     @Binding var open: Bool
+    @State private var showHistory = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -16,6 +18,11 @@ struct ConsolePanel: View {
                 .buttonStyle(.borderless)
                 if console.isRunning { ProgressView().controlSize(.mini) }
                 Spacer()
+                Picker("", selection: $showHistory) {
+                    Text("Output").tag(false)
+                    Text("History").tag(true)
+                }
+                .pickerStyle(.segmented).fixedSize().labelsHidden()
                 if console.isRunning {
                     Button("Cancel", role: .cancel) { console.cancelAll() }.buttonStyle(.borderless)
                 }
@@ -24,7 +31,12 @@ struct ConsolePanel: View {
             .font(.callout)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            if open {
+            if open && showHistory {
+                HistoryList(history: history)
+                    .frame(height: 200)
+                    .background(Color.consoleBackground)
+                    .environment(\.colorScheme, .dark)
+            } else if open {
                 ScrollViewReader { proxy in
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 2) {
@@ -72,6 +84,35 @@ private struct SessionView: View {
         case .exited(let code): Text("exit \(code)").foregroundStyle(Color.danger)
         case .failed(let message): Text(message).foregroundStyle(Color.danger)
         case .cancelled: Text("cancelled").foregroundStyle(Color.warning)
+        }
+    }
+}
+
+/// Past runs, newest first. Selecting one shows its full output.
+private struct HistoryList: View {
+    let history: History
+    @State private var selected: RunRecord.ID?
+
+    var body: some View {
+        HSplitView {
+            List(history.records.reversed(), selection: $selected) { record in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(record.command).font(.mono(.caption)).foregroundStyle(Color.clay)
+                    HStack {
+                        Text(record.summary)
+                        Spacer()
+                        Text(record.started, format: .dateTime.day().month().hour().minute())
+                    }
+                    .font(.caption).foregroundStyle(record.exitCode == 0 ? Color.secondary : Color.danger)
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .frame(minWidth: 260)
+            ScrollView {
+                Text(history.records.first { $0.id == selected }?.output ?? "Select a run to see its output.")
+                    .font(.mono(.caption)).textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(10)
+            }
         }
     }
 }

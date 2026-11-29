@@ -1,0 +1,87 @@
+import AppKit
+import GroundworkCore
+import SwiftUI
+
+/// The sheet every action goes through: exact command, preview and confirmation when destructive,
+/// progress while output streams to the Console, then the summary.
+struct ActionSheet: View {
+    let flow: ActionFlow
+    let console: Console
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text(flow.action.title).font(.title3.bold())
+            CommandBox(command: flow.action.command)
+            if let dryRun = flow.action.preview?.command, flow.phase == .ready || flow.phase == .previewing {
+                Text("Preview first with `\(dryRun.display)`, nothing is deleted until you confirm.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            phaseContent
+        }
+        .padding(20)
+        .frame(width: 520)
+    }
+
+    @ViewBuilder private var phaseContent: some View {
+        switch flow.phase {
+        case .ready:
+            buttons {
+                Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(flow.action.isDestructive ? "Preview" : "Run") { Task { await flow.start() } }
+                    .keyboardShortcut(.defaultAction)
+            }
+        case .previewing, .running:
+            HStack {
+                ProgressView().controlSize(.small)
+                Text(flow.phase == .previewing ? "Previewing…" : "Running… see live output in the Console.")
+                    .foregroundStyle(.secondary)
+            }
+            buttons { Button("Stop", role: .cancel) { console.cancelAll() }.keyboardShortcut(.cancelAction) }
+        case .confirm(let preview):
+            Text(preview.message)
+            List(preview.items, id: \.self) { Text($0).font(.mono(.caption)).lineLimit(1).truncationMode(.middle) }
+                .frame(height: min(CGFloat(preview.items.count) * 22 + 12, 220))
+                .listStyle(.bordered)
+            buttons {
+                Button("Cancel", role: .cancel) { flow.decline(); dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Run", role: .destructive) { Task { await flow.confirm() } }
+                    .keyboardShortcut(.defaultAction).tint(.danger)
+            }
+        case .finished(let summary):
+            Label(summary, systemImage: "checkmark.circle.fill").foregroundStyle(Color.success)
+            buttons { Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+        case .failed(let message):
+            Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(Color.danger)
+            buttons { Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+        case .cancelled:
+            Label("Cancelled.", systemImage: "stop.circle").foregroundStyle(Color.warning)
+            buttons { Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+        }
+    }
+
+    private func buttons(@ViewBuilder _ content: () -> some View) -> some View {
+        HStack { Spacer(); content() }
+    }
+}
+
+/// The exact command, selectable and copyable.
+struct CommandBox: View {
+    let command: Command
+
+    var body: some View {
+        HStack {
+            Text(command.display).font(.mono()).textSelection(.enabled)
+            Spacer()
+            Button {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(command.display, forType: .string)
+            } label: { Image(systemName: "doc.on.doc") }
+            .buttonStyle(.borderless)
+            .help("Copy command")
+        }
+        .padding(10)
+        .background(Color.consoleBackground, in: RoundedRectangle(cornerRadius: 6))
+        .foregroundStyle(Color.clay)
+    }
+}

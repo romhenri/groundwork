@@ -20,6 +20,7 @@ struct ContentView: View {
     @AppStorage("consoleOpen") private var consoleOpen = true
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView {
             List(Module.allCases, selection: $selection) { module in
                 Label {
@@ -34,15 +35,19 @@ struct ContentView: View {
         } detail: {
             VStack(spacing: 0) {
                 detail(selection ?? .overview).frame(maxWidth: .infinity, maxHeight: .infinity)
-                ConsolePanel(console: model.console, open: $consoleOpen)
+                ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
+        .sheet(item: $model.flow) { flow in ActionSheet(flow: flow, console: model.console) }
         .tint(.clay)
     }
 
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
         case .overview: ToolsView(tools: model.tools)
+        case .homebrew:
+            // Placeholder until the Homebrew packages view lands.
+            Button("Clean up Homebrew…") { model.perform(Brew.cleanup) }
         default: ContentUnavailableView(module.rawValue, systemImage: module.symbol, description: Text("Coming soon."))
         }
     }

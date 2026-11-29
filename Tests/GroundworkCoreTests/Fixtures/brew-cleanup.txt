@@ -1,0 +1,3 @@
+Removing: /Users/dev/Library/Caches/Homebrew/node--24.2.0.arm64_sequoia.bottle.tar.gz... (13.9MB)
+Removing: /opt/homebrew/Cellar/node/24.2.0... (2,709 files, 72.9MB)
+==> This operation has freed approximately 221.4MB of disk space.
