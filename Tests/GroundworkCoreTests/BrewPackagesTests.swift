@@ -37,7 +37,7 @@ private func data(_ name: String) throws -> Data { Data(try fixture(name).utf8) 
         Brew.infoInstalled: .init(stderr: "Error: something broke\n", exitCode: 1),
         Brew.outdatedCommand: .init(stdout: #"{"formulae":[],"casks":[]}"#),
     ])
-    await #expect(throws: BrewError.failed("`brew info --json=v2 --installed` exited with code 1: Error: something broke")) {
+    await #expect(throws: CLIError.failed("`brew info --json=v2 --installed` exited with code 1: Error: something broke")) {
         try await Brew.loadPackages(console: Console(runner: runner))
     }
 }

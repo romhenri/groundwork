@@ -68,11 +68,6 @@ public struct Package: Identifiable, Equatable, Sendable {
     var kindFlag: [String] { kind == .cask ? ["--cask"] : [] }
 }
 
-public enum BrewError: Error, Equatable, CustomStringConvertible {
-    case failed(String)
-    public var description: String { switch self { case .failed(let m): m } }
-}
-
 extension Brew {
     public static let infoInstalled = Command("brew", "info", "--json=v2", "--installed")
     public static let outdatedCommand = Command("brew", "outdated", "--json=v2")
@@ -145,7 +140,7 @@ extension Brew {
         guard let code = out.exitCode else { throw CancellationError() }
         guard code == 0 else {
             let reason = out.stderr.split(separator: "\n").first.map { ": \($0)" } ?? ""
-            throw BrewError.failed("`\(command.display)` exited with code \(code)\(reason)")
+            throw CLIError.failed("`\(command.display)` exited with code \(code)\(reason)")
         }
         return Data(out.stdout.utf8)
     }

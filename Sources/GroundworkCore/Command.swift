@@ -30,8 +30,13 @@ public enum RunEvent: Sendable, Equatable {
 
 public enum CLIError: Error, Equatable, CustomStringConvertible {
     case notFound(String)
+    /// A data query exited non-zero; the message names the command, exit code and first stderr line.
+    case failed(String)
     public var description: String {
-        switch self { case .notFound(let name): "\(name) not found" }
+        switch self {
+        case .notFound(let name): "\(name) not found"
+        case .failed(let message): message
+        }
     }
 }
 
