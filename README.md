@@ -1,0 +1,92 @@
+# <img src="docs/logo.png" width="40" align="center" alt=""> Groundwork
+> Native macOS control panel to set up and maintain a dev Mac: updates, disk cleanup and busy ports.
+
+The commands that keep a dev Mac healthy are spread across a handful of tools, each with its own flags: `brew outdated`, `npm outdated -g`, `mo clean --dry-run`, `lsof -iTCP -sTCP:LISTEN`, `caffeinate`. Groundwork puts them on one window and a menu bar panel, without hiding the terminal. It does not reimplement any of them. It runs your own installed CLIs, reads their JSON output, and shows you the exact command before anything runs.
+
+Nothing destructive happens without a preview. Every cleanup, uninstall or kill first runs a dry-run (or lists exactly what goes), asks you to confirm in plain words, streams the live output into a Console panel, and ends with a summary like "6.2 GB freed in 14 s", saved to a history you can review later. It is a native SwiftUI app with no dependencies, built only with the Swift toolchain, and nothing leaves your Mac.
+
+![Groundwork Overview: free disk, memory, updates, Mole score, services and Keep Awake cards](docs/overview.png)
+
+## Installation
+
+Requires macOS 14 or later, the Xcode Command Line Tools (`xcode-select --install`) and [Homebrew](https://brew.sh). Xcode itself is not needed.
+
+```sh
+git clone https://github.com/romhenri/groundwork.git
+cd groundwork
+./bundle.sh
+ditto dist/Groundwork.app /Applications/Groundwork.app
+```
+
+`bundle.sh` builds a universal (Apple Silicon and Intel) app into `dist/Groundwork.app` and a zipped copy in `dist/Groundwork.zip`. The app is not notarized, so the first time, open it with right click > Open.
+
+To update, quit the app, `git pull`, and run the same two commands. `ditto` overwrites the installed app in place, which keeps it in Spotlight and Launchpad.
+
+Optional tools light up more of the app when they are installed. Groundwork detects them on launch and offers to install the missing ones with brew:
+
+| Tool | Used for |
+|---|---|
+| `brew` | Packages, Homebrew services, Homebrew cleanup (required) |
+| [`mo` (Mole)](https://github.com/tw93/Mole) | Mole cleanups, System health, Memory and Mole score cards |
+| `npm` | Global npm packages in Packages, npm cache cleanup |
+| `pipx` | pipx apps in Packages |
+| `uv`, `pip3`, `pnpm`, `yarn`, `docker` | Targeted cache cleanups, each shown only when installed |
+
+## Usage example
+
+The UI is in English, or in Brazilian Portuguese when that is your system language. Switch pages with the sidebar or ⌘1 to ⌘5, and refresh a list with ⌘R.
+
+### Overview
+
+Cards for free disk, memory, pending updates, Mole's health score, running services and Keep Awake (screenshot above). Each card opens its page. Below them, the CLIs Groundwork found and their versions, with an Install button for the missing ones.
+
+### Packages
+
+![Packages: one table for Homebrew formulae and casks, npm and pipx, with outdated versions in yellow](docs/packages.png)
+
+One table for Homebrew formulae and casks, global npm packages and pipx apps. Filter by manager or by outdated, search by name, and right click a row to upgrade or uninstall it. The toolbar installs a package with the manager you pick, and **Upgrade all** queues one upgrade per manager in the current filter (`brew upgrade`, `npm update -g`, `pipx upgrade-all`), each with its own confirmation. The **Services** filter lists Homebrew services with Start, Stop and Restart.
+
+### Cleanup
+
+![Cleanup: storage summary, Mole commands with Estimate and Run buttons, and targeted cache cleanups](docs/cleanup.png)
+
+Storage only, in four parts:
+
+1. **Storage.** Free, used and total space on the startup disk, and how much macOS can purge by itself. It turns yellow above 85% used.
+2. **Mole.** One card per Mole command: caches and logs (`mo clean`), project build artifacts (`mo purge --yes`) and installer files (`mo installer`). **Estimate** runs the dry-run and shows how many GB would be freed, with the full item list. **Run…** confirms with that same estimate, without running the dry-run twice. Mole picks installers interactively, so that one opens in Terminal.
+3. **Targeted cleanups.** One cache at a time, with each tool's own command: Homebrew downloads (`brew cleanup --prune=all`), npm, pip, uv, pnpm, Yarn and Docker. Same Estimate, then Run flow, and **Estimate all** adds up what each section could free.
+4. **Disk map.** `mo analyze` for the whole Mac (about 30 s), then click a folder to drill into it.
+
+### Local Services
+
+![Local Services: every listening TCP port with its process, PID, status and address](docs/services.png)
+
+"Who is using port 3000?" answered in one table: every listening TCP port with its process, PID and address, from `lsof`. Homebrew services are merged into the same rows, so "is Postgres running?" and "what is on 5432?" are the same answer. Double click a row to open `localhost:<port>`, or right click to stop the process (with a confirmation naming it and its PID) or restart the brew service.
+
+### System
+
+![System: Mole health score with live CPU, memory and disk gauges](docs/system.png)
+
+Mole's health score with live CPU, memory and disk gauges, streamed from `mo status --watch` only while the page is visible.
+
+### Menu bar
+
+<img src="docs/menubar.png" width="300" alt="Menu bar panel: free disk, updates, listening ports, quick maintenance and Keep Awake">
+
+The cup icon lives in the menu bar, and Groundwork keeps running there after you close the window. The panel shows free disk, pending updates and listening ports, runs **Quick maintenance** (Homebrew cleanup, then Mole clean, each previewed first), and holds **Keep awake**: `caffeinate` for 30 min, 1 h, 2 h or until a PID exits. The cup fills while it is on, and quitting the app always stops it.
+
+### Console and history
+
+The collapsible Console at the bottom of the window shows every command Groundwork runs, with its live output, and can stop the one running. Data queries show the command and a line count instead of thousands of lines of JSON. **History** lists every action and preview with its command, exit code, duration and full output, kept between launches.
+
+## Development setup
+
+The project is a Swift package with no dependencies. `GroundworkCore` holds the command runner, the CLI adapters, the action safety flow and history, and `Groundwork` is the SwiftUI app.
+
+```sh
+swift run Groundwork   # run the app in development
+swift test             # 79 tests
+./bundle.sh            # build the .app and .zip into dist/
+```
+
+Every command goes through one `CLIRunner` boundary. Tests swap in a `FakeRunner` that replays output recorded from the real CLIs (fixtures in `Tests/GroundworkCoreTests/Fixtures`), and cover the parsers, the merge of ports with brew services, Keep Awake's process lifecycle and the rule that a destructive action never runs without a preview and a confirmation. A few runner tests use real harmless binaries (`echo`, `false`, `sleep`). Contributor conventions and the stack are in [CLAUDE.md](CLAUDE.md), and the product spec is [issue #1](https://github.com/romhenri/groundwork/issues/1).
