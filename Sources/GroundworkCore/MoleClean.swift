@@ -1,5 +1,11 @@
 import Foundation
 
+/// Quick maintenance from the menu bar: Homebrew cleanup, then Mole clean when Mole is installed.
+/// Each still goes through its own preview and confirmation.
+public func quickMaintenanceActions(moleInstalled: Bool) -> [Action] {
+    [Brew.cleanup] + (moleInstalled ? [Mole.clean] : [])
+}
+
 /// A section of `mo clean --dry-run` and what it would recover.
 public struct CleanupCategory: Equatable, Sendable, Identifiable {
     public let name: String
@@ -98,10 +104,10 @@ func parseSize(_ s: String) -> Int64 {
 }
 
 /// "5.05GB" -> "5.05 GB" ("5,05 GB" in a Portuguese UI), keeping the CLI's precision.
-func spaced(_ size: String) -> String {
+public func spaced(_ size: String, locale: Locale = uiLocale) -> String {
     guard let unit = size.firstIndex(where: \.isLetter), let value = Double(size[..<unit]) else { return size }
     let digits = size[..<unit].split(separator: ".").dropFirst().first?.count ?? 0
-    return "\(value.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(uiLocale))) \(size[unit...])"
+    return "\(value.formatted(.number.precision(.fractionLength(digits)).grouping(.never).locale(locale))) \(size[unit...])"
 }
 
 /// Capture groups of the first match, nil when there is none (unmatched optional groups are left out).

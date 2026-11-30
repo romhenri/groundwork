@@ -24,6 +24,10 @@ struct ServicesView: View {
             if let error {
                 Label(error, systemImage: "xmark.octagon").foregroundStyle(Color.danger).padding(10)
             }
+            if model.isInstalled("brew") == false {
+                Label("Homebrew is not installed, so brew services are not shown. Ports still are.", systemImage: "info.circle")
+                    .font(.callout).foregroundStyle(.secondary).padding(8)
+            }
             Table(shown, selection: $selection) {
                 TableColumn("Port") { r in Text(r.listener.map { String($0.port) } ?? "").font(.mono()) }.width(70)
                 TableColumn("Process") { r in

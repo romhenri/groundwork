@@ -37,7 +37,7 @@ private let destructive = Action(
     await flow.confirm() // too late: no longer awaiting confirmation
     #expect(flow.phase == .cancelled)
     #expect(!runner.executed.contains(wipe))
-    #expect(history.records.isEmpty)
+    #expect(history.records.map(\.command) == [dryRun.display]) // only the preview ran
 }
 
 @MainActor @Test func confirmWithoutPreviewRunsNothing() async {
@@ -55,9 +55,9 @@ private let destructive = Action(
     #expect(flow.phase == .finished("Wiped."))
     // The shown command is exactly what ran.
     #expect(runner.executed.last == wipe)
-    #expect(history.records.map(\.command) == [wipe.display])
-    #expect(history.records.first?.output == "gone\n")
-    #expect(history.records.first?.exitCode == 0)
+    #expect(history.records.map(\.command) == [dryRun.display, wipe.display])
+    #expect(history.records.last?.output == "gone\n")
+    #expect(history.records.last?.exitCode == 0)
 }
 
 @MainActor @Test func emptyPreviewFinishesWithoutAsking() async {
@@ -83,5 +83,5 @@ private let destructive = Action(
     await flow.start()
     await flow.confirm()
     #expect(flow.phase == .failed("`tool wipe` exited with code 1. See output in Console."))
-    #expect(history.records.first?.exitCode == 1)
+    #expect(history.records.last?.exitCode == 1)
 }

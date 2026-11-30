@@ -71,6 +71,9 @@ final class AppModel {
 
     func detect() async { tools = await detectTools(console: console) }
 
+    /// nil until detection has run.
+    func isInstalled(_ tool: String) -> Bool? { tools.first { $0.name == tool }?.installed }
+
     func perform(_ action: Action) { flow = ActionFlow(action, console: console, history: history) }
 
     /// Runs actions one after another, each with its own sheet, preview and confirmation.
@@ -82,8 +85,7 @@ final class AppModel {
 
     /// Homebrew cleanup, then Mole clean when Mole is installed.
     func quickMaintenance() {
-        let mole = tools.first { $0.name == "mo" }?.installed == true
-        performAll([Brew.cleanup] + (mole ? [Mole.clean] : []))
+        performAll(quickMaintenanceActions(moleInstalled: isInstalled("mo") == true))
     }
 
     func flowClosed() {
@@ -105,7 +107,7 @@ final class AppModel {
         disk = DiskSpace.startup()
         listeners = try? await Ports.load(console: console)
         let services = (try? await Brew.loadServices(console: console)) ?? []
-        runningServices = (listeners?.count ?? 0) + services.filter { s in s.isRunning && !(listeners ?? []).contains { $0.pid == s.pid } }.count
+        runningServices = runningServiceCount(listeners: listeners ?? [], services: services)
         if let packages = try? await Brew.loadPackages(console: console) { outdated = packages.filter(\.isOutdated).count }
     }
 }

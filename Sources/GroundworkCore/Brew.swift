@@ -38,8 +38,8 @@ public enum Brew {
 }
 
 /// "0.4 s" under ten seconds, "14 s" above; the decimal separator follows the UI language.
-public func formatDuration(_ seconds: TimeInterval) -> String {
-    "\(seconds.formatted(.number.precision(.fractionLength(seconds < 10 ? 1 : 0)).locale(uiLocale))) s"
+public func formatDuration(_ seconds: TimeInterval, locale: Locale = uiLocale) -> String {
+    "\(seconds.formatted(.number.precision(.fractionLength(seconds < 10 ? 1 : 0)).grouping(.never).locale(locale))) s"
 }
 
 /// Locale of the language the UI is shown in (English or Portuguese), not the region: numbers in a sentence

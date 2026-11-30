@@ -4,7 +4,7 @@ import SwiftUI
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
 
-    private var moInstalled: Bool? { model.tools.first { $0.name == "mo" }?.installed }
+    private var moInstalled: Bool? { model.isInstalled("mo") }
 
     var body: some View {
         switch moInstalled {
@@ -223,7 +223,7 @@ private struct CleanupHistory: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let runs = model.history.records.filter { $0.command.hasPrefix("mo ") }.suffix(8).reversed()
+        let runs = model.history.records.filter { $0.command.hasPrefix("mo ") && !$0.command.hasSuffix("--dry-run") }.suffix(8).reversed()
         if !runs.isEmpty {
             GroupBox {
                 ForEach(Array(runs)) { r in

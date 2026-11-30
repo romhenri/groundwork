@@ -1,3 +1,4 @@
+import AppKit
 import GroundworkCore
 import SwiftUI
 
@@ -37,6 +38,8 @@ struct ContentView: View {
                 ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
+        .onAppear { NSApplication.shared.setActivationPolicy(.regular) }
+        .onDisappear { NSApplication.shared.setActivationPolicy(.accessory) }
         .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in ActionSheet(flow: flow) }
         .tint(.clay)
     }
@@ -45,7 +48,7 @@ struct ContentView: View {
         switch module {
         case .overview: OverviewView(select: { model.module = $0 })
         case .homebrew:
-            if model.tools.first(where: { $0.name == "brew" })?.installed == false { MissingTool(tool: "brew") } else { HomebrewView() }
+            if model.isInstalled("brew") == false { MissingTool(tool: "brew") } else { HomebrewView() }
         case .services: ServicesView()
         case .cleanup: CleanupView()
         }
@@ -69,7 +72,7 @@ struct ToolsView: View {
                                 .foregroundStyle(tool.installed ? Color.secondary : Color.warning)
                             if !tool.installed, let install = installAction(for: tool.name) {
                                 Button("Install…") { model.perform(install) }.controlSize(.small)
-                                    .disabled(tools.first { $0.name == "brew" }?.installed != true)
+                                    .disabled(model.isInstalled("brew") != true)
                             }
                         }
                     } label: {
@@ -88,7 +91,7 @@ struct MissingTool: View {
     @Environment(AppModel.self) private var model
     let tool: String
 
-    private var brewInstalled: Bool { model.tools.first { $0.name == "brew" }?.installed == true }
+    private var brewInstalled: Bool { model.isInstalled("brew") == true }
 
     var body: some View {
         VStack(spacing: 14) {
@@ -114,6 +117,7 @@ struct MissingTool: View {
 /// Cards for the essentials; each opens its module.
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
+    @State private var showKeepAwake = false
     let select: (Module) -> Void
 
     var body: some View {
@@ -133,7 +137,10 @@ struct OverviewView: View {
                          detail: String(localized: "Listening ports and brew services"), warn: false) { select(.services) }
                     Card(title: "Keep awake", symbol: "cup.and.saucer",
                          value: model.keepAwake.state == .off ? String(localized: "Off") : String(localized: "On"),
-                         detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false) {}
+                         detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false) {
+                        showKeepAwake = true
+                    }
+                    .popover(isPresented: $showKeepAwake) { KeepAwakeControls(awake: model.keepAwake).padding().frame(width: 300) }
                 }
                 ToolsView(tools: model.tools)
             }

@@ -186,3 +186,4 @@
 
 /* Keyboard */
 "Go" = "Ir";
+"Homebrew is not installed, so brew services are not shown. Ports still are." = "O Homebrew não está instalado, então os serviços do brew não aparecem. As portas continuam aparecendo.";

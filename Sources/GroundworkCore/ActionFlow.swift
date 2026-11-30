@@ -74,8 +74,11 @@ public final class ActionFlow: Identifiable {
         var out = Collected()
         if let command = step.command {
             phase = .previewing
+            let started = Date()
             guard let result = await runOrFail(command) else { return }
             out = result
+            let preview = step.build(out)
+            record(command, started: started, out: out, summary: preview.items.isEmpty ? String(localized: "Nothing to clean up.") : preview.message)
         }
         let preview = step.build(out)
         phase = preview.items.isEmpty ? .finished(String(localized: "Nothing to clean up.")) : .confirm(preview)
@@ -94,11 +97,14 @@ public final class ActionFlow: Identifiable {
         phase = .running
         let started = Date()
         guard let out = await runOrFail(action.command) else { return }
-        let duration = Date().timeIntervalSince(started)
-        let summary = action.summarize(out, duration)
+        let summary = action.summarize(out, Date().timeIntervalSince(started))
         phase = .finished(summary)
-        history.append(RunRecord(title: action.title, command: action.command.display, started: started,
-                                 duration: duration, exitCode: out.exitCode, summary: summary,
+        record(action.command, started: started, out: out, summary: summary)
+    }
+
+    private func record(_ command: Command, started: Date, out: Collected, summary: String) {
+        history.append(RunRecord(title: action.title, command: command.display, started: started,
+                                 duration: Date().timeIntervalSince(started), exitCode: out.exitCode, summary: summary,
                                  output: out.stdout + out.stderr))
     }
 
@@ -110,11 +116,7 @@ public final class ActionFlow: Identifiable {
             guard let code = out.exitCode else { phase = .cancelled; return nil }
             if code == 0 { return out }
             phase = .failed(String(localized: "`\(command.display)` exited with code \(String(code)). See output in Console."))
-            if command == action.command {
-                history.append(RunRecord(title: action.title, command: command.display, started: started,
-                                         duration: Date().timeIntervalSince(started), exitCode: code,
-                                         summary: String(localized: "Exited with code \(String(code)).") , output: out.stdout + out.stderr))
-            }
+            record(command, started: started, out: out, summary: String(localized: "Exited with code \(String(code))."))
         } catch CLIError.notFound(let name) {
             phase = .failed(String(localized: "\(name) is not installed."))
         } catch {

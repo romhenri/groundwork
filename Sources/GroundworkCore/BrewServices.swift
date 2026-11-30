@@ -60,6 +60,11 @@ public struct ServiceRow: Identifiable, Equatable, Sendable {
     public var id: String { listener?.id ?? "service:\(service?.name ?? "")" }
 }
 
+/// What the Overview counts as running: every listening port, plus running brew services that hold no port.
+public func runningServiceCount(listeners: [Listener], services: [BrewService]) -> Int {
+    mergeServices(listeners: listeners, services: services).filter { $0.listener != nil || $0.service?.isRunning == true }.count
+}
+
 /// Listeners first (by port, each joined to the brew service with the same PID), then services with no port.
 public func mergeServices(listeners: [Listener], services: [BrewService]) -> [ServiceRow] {
     let byPid = Dictionary(services.compactMap { s in s.pid.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
