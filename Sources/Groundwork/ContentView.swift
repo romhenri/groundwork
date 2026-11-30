@@ -3,7 +3,7 @@ import GroundworkCore
 import SwiftUI
 
 enum Module: String, CaseIterable, Identifiable {
-    case overview = "Overview", packages = "Packages", cleanup = "Cleanup", services = "Local Services"
+    case overview = "Overview", packages = "Packages", cleanup = "Cleanup", services = "Local Services", system = "System"
     var id: Self { self }
     var symbol: String {
         switch self {
@@ -11,6 +11,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .packages: "shippingbox"
         case .cleanup: "externaldrive"
         case .services: "network"
+        case .system: "heart.text.square"
         }
     }
 }
@@ -51,6 +52,7 @@ struct ContentView: View {
             if model.isInstalled("brew") == false { MissingTool(tool: "brew") } else { PackagesView() }
         case .services: ServicesView()
         case .cleanup: CleanupView()
+        case .system: SystemView()
         }
     }
 }
@@ -172,5 +174,18 @@ private struct Card: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// System health from Mole, live while visible.
+struct SystemView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        switch model.isInstalled("mo") {
+        case nil: ProgressView()
+        case false?: MissingTool(tool: "mo")
+        case true?: ScrollView { HealthPanel().padding(16) }
+        }
     }
 }

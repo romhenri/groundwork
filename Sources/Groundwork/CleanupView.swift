@@ -1,33 +1,185 @@
 import GroundworkCore
 import SwiftUI
 
+/// Storage only: Mole's cleanups, targeted caches, the disk map and past cleanups.
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
 
-    private var moInstalled: Bool? { model.isInstalled("mo") }
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                MoleSection()
+                EstimateList(title: "Targeted cleanups", symbol: "scope",
+                             entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
+                DiskMapView()
+                CleanupHistory()
+            }
+            .padding(16)
+        }
+    }
+}
+
+/// Mole's storage commands, or how to get Mole.
+private struct MoleSection: View {
+    @Environment(AppModel.self) private var model
 
     var body: some View {
-        switch moInstalled {
-        case nil: ProgressView()
-        case false?: MissingTool(tool: "mo")
-        case true?:
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HealthPanel()
-                    FreeUpSpace()
-                    DiskMapView()
-                    CleanupHistory()
-                    Text("Cleanup is powered by [Mole](https://github.com/tw93/Mole), run as your installed `mo`.")
-                        .font(.caption).foregroundStyle(.secondary)
+        switch model.isInstalled("mo") {
+        case nil: ProgressView().frame(maxWidth: .infinity)
+        case false?:
+            GroupBox {
+                HStack {
+                    Text("Mole is not installed. Install with brew?")
+                    Spacer()
+                    if let install = installAction(for: "mo") {
+                        Button("Install") { model.perform(install) }.disabled(model.isInstalled("brew") != true)
+                    }
                 }
-                .padding(16)
+            } label: { Label("Mole", systemImage: "sparkles") }
+        case true?:
+            VStack(alignment: .leading, spacing: 4) {
+                EstimateList(title: "Mole", symbol: "sparkles", entries: MoleTask.all.map(EstimateEntry.init))
+                Text("Powered by [Mole](https://github.com/tw93/Mole), run as your installed `mo`.")
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }
 }
 
+/// A cleanup that can be estimated, then run.
+struct EstimateEntry: Identifiable {
+    let id: String
+    let title: String
+    let detail: String
+    /// What runs for real; shown so you know exactly what Groundwork will do.
+    let command: Command
+    let estimate: @MainActor (Console) async throws -> Estimate
+    /// nil when the real run happens in Terminal.
+    let action: (Estimate) -> Action?
+
+    init(_ task: MoleTask) {
+        id = "mo-" + task.id
+        title = task.title
+        detail = task.explanation
+        command = task.action?.command ?? task.terminalCommand!
+        estimate = task.estimate
+        action = { e in task.action?.confirming(e) }
+    }
+
+    init(_ target: CleanupTarget) {
+        id = target.id
+        title = target.name
+        detail = target.detail
+        command = target.command
+        estimate = target.estimate
+        action = target.action
+    }
+}
+
+/// Rows of estimate-then-run cleanups, with a total for what has been estimated.
+private struct EstimateList: View {
+    @Environment(AppModel.self) private var model
+    let title: LocalizedStringKey
+    let symbol: String
+    let entries: [EstimateEntry]
+    @State private var estimates: [String: Estimate] = [:]
+    @State private var errors: [String: String] = [:]
+    @State private var busy: Set<String> = []
+    @State private var ran: String?
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(entries) { entry in
+                    row(entry)
+                    if entry.id != entries.last?.id { Divider().padding(.vertical, 8) }
+                }
+                if entries.isEmpty { Text("None of the supported tools are installed.").foregroundStyle(.secondary) }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } label: {
+            HStack {
+                Label(title, systemImage: symbol)
+                Spacer()
+                if !estimates.isEmpty {
+                    Text("\(bytes(estimates.values.reduce(0) { $0 + $1.bytes })) can be freed")
+                        .font(.mono(.callout)).foregroundStyle(Color.success)
+                }
+                Button("Estimate all") { Task { for e in entries { await estimate(e) } } }
+                    .controlSize(.small).disabled(!busy.isEmpty)
+            }
+        }
+        // A finished run makes its estimate stale.
+        .onChange(of: model.flow == nil) { _, closed in
+            if closed, let id = ran { estimates[id] = nil; ran = nil }
+        }
+    }
+
+    private func row(_ entry: EstimateEntry) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .firstTextBaseline) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(entry.title).font(.headline)
+                    Text(entry.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                if busy.contains(entry.id) { ProgressView().controlSize(.small) }
+                Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id))
+                runButton(entry)
+            }
+            CommandBox(command: entry.command)
+            if let error = errors[entry.id] {
+                Label(error, systemImage: "xmark.octagon").font(.callout).foregroundStyle(Color.danger)
+            } else if let e = estimates[entry.id] {
+                if e.isEmpty {
+                    Label("Nothing to clean.", systemImage: "checkmark.circle").foregroundStyle(.secondary)
+                } else {
+                    DisclosureGroup {
+                        ForEach(e.items, id: \.self) { Text($0).font(.mono(.caption)).lineLimit(1).truncationMode(.middle) }
+                    } label: {
+                        Text("About \(bytes(e.bytes)) would be freed · \(e.items.count) items")
+                            .font(.mono(.callout)).foregroundStyle(Color.success)
+                    }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func runButton(_ entry: EstimateEntry) -> some View {
+        let e = estimates[entry.id]
+        if let e, let action = entry.action(e) {
+            Button("Run…") { ran = entry.id; model.perform(action) }.disabled(e.isEmpty)
+        } else if entry.action(Estimate(bytes: 0, items: [], message: "")) == nil {
+            Button("Open in Terminal") { model.perform(openInTerminal(entry.command)) }
+        } else {
+            Button("Run…") {}.disabled(true).help("Estimate first to see what will be removed")
+        }
+    }
+
+    private func estimate(_ entry: EstimateEntry) async {
+        busy.insert(entry.id)
+        defer { busy.remove(entry.id) }
+        do {
+            estimates[entry.id] = try await entry.estimate(model.console)
+            errors[entry.id] = nil
+        } catch is CancellationError {
+        } catch {
+            errors[entry.id] = "\(error)"
+        }
+    }
+}
+
+/// Opens Terminal running `command`, for tools that need a real terminal (Mole's installer picker).
+func openInTerminal(_ command: Command) -> Action {
+    let script = "tell application \"Terminal\" to do script \"\(command.display)\""
+    return Action(title: String(localized: "Open in Terminal"),
+                  command: Command("osascript", "-e", script, "-e", "tell application \"Terminal\" to activate")) { _, _ in
+        String(localized: "Opened in Terminal.")
+    }
+}
+
 /// Live system health from `mo status --watch`, only while visible.
-private struct HealthPanel: View {
+struct HealthPanel: View {
     @Environment(AppModel.self) private var model
     @State private var health: SystemHealth?
 
@@ -155,75 +307,17 @@ private struct DiskMapView: View {
     }
 }
 
-func bytes(_ n: Int64) -> String { ByteCountFormatter.string(fromByteCount: n, countStyle: .file) }
+func bytes(_ n: Int64) -> String { formatBytes(n) }
 
-/// What `mo clean` would recover per category, plus the clean / purge / installer actions.
-private struct FreeUpSpace: View {
-    @Environment(AppModel.self) private var model
-    @State private var categories: [CleanupCategory]?
-    @State private var installers: String??
-    @State private var checking = false
+/// The real (non-preview) commands of every cleanup, to pick them out of the shared history.
+private let cleanupCommands = Set(MoleTask.all.compactMap { $0.action?.command.display } + CleanupTarget.all.map(\.command.display))
 
-    var body: some View {
-        GroupBox {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Button("Clean caches and logs…") { model.perform(Mole.clean) }
-                    Button("Purge project artifacts…") { model.perform(Mole.purge) }
-                    Spacer()
-                    if checking { ProgressView().controlSize(.small) }
-                    Button("Check what can be freed") { Task { await check() } }.disabled(checking)
-                }
-                if let categories {
-                    if categories.isEmpty {
-                        Text("Nothing to clean.").foregroundStyle(.secondary)
-                    } else {
-                        let total = categories.reduce(0) { $0 + $1.bytes }
-                        Text("\(bytes(total)) can be freed.").font(.headline)
-                        ForEach(categories) { c in
-                            HStack {
-                                Text(c.name).frame(width: 200, alignment: .leading)
-                                GeometryReader { geo in
-                                    RoundedRectangle(cornerRadius: 3).fill(Color.success.opacity(0.7))
-                                        .frame(width: max(2, geo.size.width * CGFloat(c.bytes) / CGFloat(max(categories[0].bytes, 1))))
-                                }
-                                .frame(height: 10)
-                                Text(bytes(c.bytes)).font(.mono(.callout)).frame(width: 90, alignment: .trailing)
-                            }
-                        }
-                    }
-                }
-                if let installers {
-                    Divider()
-                    if let summary = installers {
-                        Text("\(summary). Mole picks installers interactively, so run this in Terminal:")
-                        CommandBox(command: Mole.installerCommand)
-                    } else {
-                        Text("No installer files to clean.").foregroundStyle(.secondary)
-                    }
-                }
-            }
-        } label: { Label("Free up space", systemImage: "sparkles") }
-    }
-
-    private func check() async {
-        checking = true
-        defer { checking = false }
-        if let out = try? await model.console.run(Mole.clean.preview!.command!), out.exitCode == 0 {
-            categories = Mole.categories(fromCleanPreview: out.stdout)
-        }
-        if let out = try? await model.console.run(Mole.installerPreview), out.exitCode == 0 {
-            installers = .some(Mole.installerSummary(out.stdout))
-        }
-    }
-}
-
-/// Past Mole runs from the shared history.
+/// Past cleanups from the shared history.
 private struct CleanupHistory: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
-        let runs = model.history.records.filter { $0.command.hasPrefix("mo ") && !$0.command.hasSuffix("--dry-run") }.suffix(8).reversed()
+        let runs = model.history.records.filter { cleanupCommands.contains($0.command) }.suffix(8).reversed()
         if !runs.isEmpty {
             GroupBox {
                 ForEach(Array(runs)) { r in

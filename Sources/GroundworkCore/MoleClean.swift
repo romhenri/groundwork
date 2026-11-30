@@ -97,10 +97,16 @@ extension Mole {
 }
 
 /// Mole and Homebrew print decimal sizes: "857.0MB" -> 857_000_000.
-func parseSize(_ s: String) -> Int64 {
+public func parseSize(_ s: String) -> Int64 {
     guard let unit = s.firstIndex(where: \.isLetter), let value = Double(s[..<unit]) else { return 0 }
-    let scale: Double = switch s[unit...] { case "KB": 1e3; case "MB": 1e6; case "GB": 1e9; case "TB": 1e12; default: 1 }
+    // Docker writes "kB"; Mole and Homebrew write "KB".
+    let scale: Double = switch s[unit...].uppercased() { case "KB": 1e3; case "MB": 1e6; case "GB": 1e9; case "TB": 1e12; default: 1 }
     return Int64((value * scale).rounded())
+}
+
+/// "274.9 MB" in an English UI, "274,9 MB" in Portuguese, whatever the region.
+public func formatBytes(_ bytes: Int64, locale: Locale = uiLocale) -> String {
+    bytes.formatted(.byteCount(style: .file).locale(locale))
 }
 
 /// "5.05GB" -> "5.05 GB" ("5,05 GB" in a Portuguese UI), keeping the CLI's precision.

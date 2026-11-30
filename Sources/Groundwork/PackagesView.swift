@@ -47,7 +47,7 @@ struct PackagesView: View {
                 .pickerStyle(.segmented).labelsHidden().fixedSize()
                 Spacer()
                 if let cacheSize {
-                    Text("Cache \(ByteCountFormatter.string(fromByteCount: cacheSize, countStyle: .file))")
+                    Text("Cache \(bytes(cacheSize))")
                         .font(.mono(.callout)).foregroundStyle(.secondary)
                 }
                 Button("Clean up…") { model.perform(Brew.cleanup) }

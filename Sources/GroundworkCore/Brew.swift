@@ -31,9 +31,12 @@ public enum Brew {
     }
 
     /// Reads "... would free approximately 221.4MB of disk space." as "221.4 MB".
-    static func approximate(in text: String, verb: String) -> String? {
+    static func approximate(in text: String, verb: String) -> String? { approximateRaw(in: text, verb: verb).map { spaced($0) } }
+
+    /// The size token as brew printed it, e.g. "221.4MB".
+    static func approximateRaw(in text: String, verb: String) -> String? {
         guard let r = text.range(of: "\(verb) approximately ") else { return nil }
-        return spaced(String(text[r.upperBound...].prefix { !$0.isWhitespace }))
+        return String(text[r.upperBound...].prefix { !$0.isWhitespace })
     }
 }
 
