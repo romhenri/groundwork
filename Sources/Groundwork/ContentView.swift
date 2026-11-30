@@ -16,7 +16,8 @@ enum Module: String, CaseIterable, Identifiable {
         case .cleanup: "externaldrive"
         case .services: "network"
         case .system: "heart.text.square"
-        case .mole: "sparkles"
+        // CLI tools get their initial in a square (a.square…z.square), ready for user-registered CLIs.
+        case .mole: "m.square"
         }
     }
 }
