@@ -15,7 +15,7 @@ struct HomebrewView: View {
     @State private var showInstall = false
 
     enum Filter: String, CaseIterable {
-        case all = "All", outdated = "Outdated", formulae = "Formulae", casks = "Casks", services = "Services"
+        case all = "All", outdated = "Outdated", homebrew = "Homebrew", npm = "npm", pipx = "pipx", services = "Services"
     }
 
     private var outdated: [Package] { packages.filter(\.isOutdated) }
@@ -25,8 +25,9 @@ struct HomebrewView: View {
             let kept = switch filter {
             case .all: true
             case .outdated: p.isOutdated
-            case .formulae: p.kind == .formula
-            case .casks: p.kind == .cask
+            case .homebrew: p.kind == .formula || p.kind == .cask
+            case .npm: p.kind == .npm
+            case .pipx: p.kind == .pipx
             case .services: false
             }
             return kept && (search.isEmpty || p.name.localizedCaseInsensitiveContains(search) || p.summary.localizedCaseInsensitiveContains(search))
@@ -67,15 +68,16 @@ struct HomebrewView: View {
                     }
                     .padding()
                 }
-            Button { model.perform(Brew.upgradeAll(count: outdated.count)) } label: {
+            Button { model.performAll(upgradeAllActions) } label: {
                 Label("Upgrade all", systemImage: "arrow.up.circle")
             }
             .help("Upgrade all outdated packages")
-            .disabled(outdated.isEmpty)
+            .disabled(upgradeAllActions.isEmpty)
             Button { Task { await load() } } label: { Label("Refresh", systemImage: "arrow.clockwise") }
                 .keyboardShortcut("r").disabled(loading)
         }
         .task { await load() }
+        .onChange(of: model.tools) { Task { await load() } } // npm/pipx rows need detection to have run
         .onChange(of: model.flow == nil) { _, closed in if closed { Task { await load() } } }
     }
 
@@ -91,7 +93,7 @@ struct HomebrewView: View {
                     if !p.summary.isEmpty { Text(p.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
-            TableColumn("Kind") { p in Text(p.kind == .cask ? "Cask" : "Formula").foregroundStyle(.secondary) }
+            TableColumn("Kind") { p in Text(LocalizedStringKey(Self.kindName[p.kind]!)).foregroundStyle(.secondary) }
                 .width(70)
             TableColumn("Installed") { p in Text(p.installedVersion).font(.mono(.callout)) }.width(min: 80, ideal: 110)
             TableColumn("Latest") { p in
@@ -101,8 +103,8 @@ struct HomebrewView: View {
         }
         .contextMenu(forSelectionType: Package.ID.self) { ids in
             if let p = packages.first(where: { ids.contains($0.id) }) {
-                if p.isOutdated { Button("Upgrade \(p.name)") { model.perform(Brew.upgrade(p)) } }
-                Button("Uninstall \(p.name)…", role: .destructive) { model.perform(Brew.uninstall(p)) }
+                if p.isOutdated || p.kind == .pipx { Button("Upgrade \(p.name)") { model.perform(Packages.upgrade(p)) } }
+                Button("Uninstall \(p.name)…", role: .destructive) { model.perform(Packages.uninstall(p)) }
             }
         }
         .overlay { if loading && packages.isEmpty { ProgressView() } }
@@ -119,6 +121,18 @@ struct HomebrewView: View {
         .overlay { if !loading && services.isEmpty { ContentUnavailableView("No Homebrew services", systemImage: "gearshape.2") } }
     }
 
+    static let kindName: [Package.Kind: String] = [.formula: "Formula", .cask: "Cask", .npm: "npm", .pipx: "pipx"]
+
+    /// One upgrade per manager, each with its own sheet. pipx can't list what is outdated, so it is included
+    /// whenever pipx apps exist.
+    private var upgradeAllActions: [Action] {
+        let brew = outdated.filter { $0.kind == .formula || $0.kind == .cask }.count
+        let npm = outdated.filter { $0.kind == .npm }.count
+        return (brew > 0 ? [Brew.upgradeAll(count: brew)] : [])
+            + (npm > 0 ? [Npm.updateAll(count: npm)] : [])
+            + (packages.contains { $0.kind == .pipx } ? [Pipx.upgradeAll] : [])
+    }
+
     private func install() {
         let name = installName.trimmingCharacters(in: .whitespaces)
         guard !name.isEmpty else { return }
@@ -131,7 +145,10 @@ struct HomebrewView: View {
         loading = true
         defer { loading = false }
         do {
-            packages = try await Brew.loadPackages(console: model.console)
+            var all = try await Brew.loadPackages(console: model.console)
+            if model.isInstalled("npm") == true { all += try await Npm.loadPackages(console: model.console) }
+            if model.isInstalled("pipx") == true { all += try await Pipx.loadPackages(console: model.console) }
+            packages = all.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
             services = try await Brew.loadServices(console: model.console)
             error = nil
         } catch is CancellationError {

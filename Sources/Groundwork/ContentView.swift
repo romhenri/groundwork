@@ -3,7 +3,7 @@ import GroundworkCore
 import SwiftUI
 
 enum Module: String, CaseIterable, Identifiable {
-    case overview = "Overview", homebrew = "Homebrew", cleanup = "Cleanup", services = "Local Services"
+    case overview = "Overview", homebrew = "Packages", cleanup = "Cleanup", services = "Local Services"
     var id: Self { self }
     var symbol: String {
         switch self {
@@ -130,7 +130,7 @@ struct OverviewView: View {
                          warn: model.disk?.isLow == true) { select(.cleanup) }
                     Card(title: "Updates", symbol: "shippingbox",
                          value: model.outdated.map(String.init) ?? "…",
-                         detail: model.outdated.map { $0 == 0 ? String(localized: "All packages current") : String(localized: "Homebrew packages outdated") } ?? "",
+                         detail: model.outdated.map { $0 == 0 ? String(localized: "All packages current") : String(localized: "Packages outdated") } ?? "",
                          warn: (model.outdated ?? 0) > 0) { select(.homebrew) }
                     Card(title: "Services", symbol: "network",
                          value: model.runningServices.map(String.init) ?? "…",

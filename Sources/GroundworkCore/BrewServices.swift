@@ -33,7 +33,7 @@ extension Brew {
 
     /// Sorted by name. brew prints nothing at all when there are no services.
     public static func parseServices(_ data: Data) throws -> [BrewService] {
-        guard data.contains(where: { !Character(UnicodeScalar($0)).isWhitespace }) else { return [] }
+        guard !isBlank(data) else { return [] }
         return try JSONDecoder().decode([BrewService].self, from: data).sorted { $0.name < $1.name }
     }
 

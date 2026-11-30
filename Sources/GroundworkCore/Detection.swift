@@ -9,8 +9,8 @@ public struct ToolStatus: Sendable, Equatable {
     public var installed: Bool { version != nil }
 }
 
-/// CLIs the MVP modules depend on.
-public let requiredTools = ["brew", "mo"]
+/// CLIs the modules use. brew is required; the others light up their part of the app when present.
+public let requiredTools = ["brew", "mo", "npm", "pipx"]
 
 @MainActor
 public func detectTools(console: Console, tools: [String] = requiredTools) async -> [ToolStatus] {
@@ -32,6 +32,8 @@ public func installAction(for tool: String) -> Action? {
     case "mo":
         let a = Brew.install("mole")
         return Action(title: String(localized: "Install Mole"), command: a.command, summarize: a.summarize)
+    case "pipx": return Brew.install("pipx")
+    case "npm": return Brew.install("node") // npm ships with Node
     default: return nil
     }
 }

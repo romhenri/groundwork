@@ -108,7 +108,9 @@ final class AppModel {
         listeners = try? await Ports.load(console: console)
         let services = (try? await Brew.loadServices(console: console)) ?? []
         runningServices = runningServiceCount(listeners: listeners ?? [], services: services)
-        if let packages = try? await Brew.loadPackages(console: console) { outdated = packages.filter(\.isOutdated).count }
+        var packages = (try? await Brew.loadPackages(console: console)) ?? []
+        if isInstalled("npm") == true { packages += (try? await Npm.loadPackages(console: console)) ?? [] }
+        outdated = packages.filter(\.isOutdated).count
     }
 }
 

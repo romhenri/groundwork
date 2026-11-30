@@ -47,7 +47,7 @@ public func formatDuration(_ seconds: TimeInterval, locale: Locale = uiLocale) -
 public var uiLocale: Locale { Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en") }
 
 public struct Package: Identifiable, Equatable, Sendable {
-    public enum Kind: String, Sendable { case formula, cask }
+    public enum Kind: String, Sendable { case formula, cask, npm, pipx }
 
     public let name: String
     public let kind: Kind

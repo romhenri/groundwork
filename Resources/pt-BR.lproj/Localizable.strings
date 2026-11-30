@@ -187,3 +187,12 @@
 /* Keyboard */
 "Go" = "Ir";
 "Homebrew is not installed, so brew services are not shown. Ports still are." = "O Homebrew não está instalado, então os serviços do brew não aparecem. As portas continuam aparecendo.";
+
+/* Packages (npm, pipx) */
+"Packages" = "Pacotes";
+"Packages outdated" = "Pacotes desatualizados";
+"npm" = "npm";
+"pipx" = "pipx";
+"Update all npm packages" = "Atualizar todos os pacotes npm";
+"Upgrade all pipx apps" = "Atualizar todos os apps do pipx";
+"pipx apps upgraded in %@." = "Apps do pipx atualizados em %@.";

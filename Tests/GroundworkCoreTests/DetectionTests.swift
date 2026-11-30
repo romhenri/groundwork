@@ -8,7 +8,7 @@ import GroundworkCore
         Command("mo", "--version"): .init(stdout: "\nMole version 1.73.0\n"),
     ])
     let console = Console(runner: runner)
-    let tools = await detectTools(console: console)
+    let tools = await detectTools(console: console, tools: ["brew", "mo"])
     #expect(tools == [
         ToolStatus(name: "brew", version: "Homebrew 7.0.17"),
         ToolStatus(name: "mo", version: "Mole version 1.73.0"),
