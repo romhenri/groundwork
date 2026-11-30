@@ -214,7 +214,67 @@ struct SystemView: View {
         switch model.isInstalled("mo") {
         case nil: ProgressView()
         case false?: MissingTool(tool: "mo")
-        case true?: ScrollView { HealthPanel().padding(16) }
+        case true?:
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    HealthPanel()
+                    MemoryByProgram()
+                }
+                .padding(16)
+            }
+        }
+    }
+}
+
+/// Programs using the most RAM, each app counted with all its helper processes.
+struct MemoryByProgram: View {
+    @Environment(AppModel.self) private var model
+    @State private var groups: [ProcessGroup] = []
+    @State private var loading = false
+    @State private var error: String?
+
+    var body: some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 6) {
+                if let error { Label(error, systemImage: "xmark.octagon").foregroundStyle(Color.danger) }
+                let top = Array(groups.prefix(12))
+                let largest = max(top.first?.bytes ?? 1, 1)
+                ForEach(top) { g in
+                    HStack {
+                        Text(g.name).lineLimit(1).frame(width: 200, alignment: .leading)
+                        GeometryReader { geo in
+                            RoundedRectangle(cornerRadius: 3).fill(Color.clay.opacity(0.75))
+                                .frame(width: max(2, geo.size.width * CGFloat(g.bytes) / CGFloat(largest)))
+                        }
+                        .frame(height: 10)
+                        Text(g.pids.count == 1 ? String(localized: "1 process") : String(localized: "\(g.pids.count) processes"))
+                            .font(.caption).foregroundStyle(.secondary).frame(width: 90, alignment: .trailing)
+                        Text(bytes(g.bytes)).font(.mono(.callout)).frame(width: 90, alignment: .trailing)
+                    }
+                }
+                if top.isEmpty && loading { ProgressView().frame(maxWidth: .infinity) }
+            }
+        } label: {
+            HStack {
+                Label("Memory by program", systemImage: "memorychip")
+                Spacer()
+                if loading { ProgressView().controlSize(.small) }
+                Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }
+                    .buttonStyle(.borderless).help("Refresh").disabled(loading)
+            }
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        defer { loading = false }
+        do {
+            groups = try await Processes.load(console: model.console)
+            error = nil
+        } catch is CancellationError {
+        } catch {
+            self.error = "\(error)"
         }
     }
 }

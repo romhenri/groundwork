@@ -249,3 +249,6 @@
 "critical pressure" = "pressão crítica";
 "Until stopped" = "Sem limite";
 "until stopped" = "até desligar";
+"Memory by program" = "Memória por programa";
+"1 process" = "1 processo";
+"%lld processes" = "%lld processos";

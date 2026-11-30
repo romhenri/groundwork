@@ -67,7 +67,7 @@ Storage only, in four parts:
 
 ![System: Mole health score with live CPU, memory and disk gauges](docs/system.png)
 
-Mole's health score with live CPU, memory and disk gauges, streamed from `mo status --watch` only while the page is visible.
+Mole's health score with live CPU, memory and disk gauges, streamed from `mo status --watch` only while the page is visible. Below it, **Memory by program** lists what is using the most RAM, from `ps`, with each app counted together with all its helper processes (so Chrome is one line, not forty).
 
 ### Menu bar
 
