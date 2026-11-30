@@ -56,3 +56,12 @@ import GroundworkCore
     #expect(installAction(for: "brew") == nil)
     #expect(homebrewInstallCommand.hasPrefix("/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\""))
 }
+
+@MainActor @Test func pipIsDetectedAsAnOptionalToolWithAShortVersion() async {
+    let runner = FakeRunner([Command("pip3", "--version"): .init(stdout: "pip 25.2 from /opt/homebrew/lib/python3.13/site-packages/pip (python 3.13)\n")])
+    let tools = await detectTools(console: Console(runner: runner), tools: ["pip3"])
+    #expect(tools == [ToolStatus(name: "pip3", version: "pip 25.2")])
+    #expect(knownTools.contains("pip3"))
+    #expect(isOptionalTool("pip3"))
+    #expect(installAction(for: "pip3")?.command == Command("brew", "install", "python"))
+}

@@ -9,11 +9,11 @@ public struct ToolStatus: Sendable, Equatable {
     public var installed: Bool { version != nil }
 }
 
-/// CLIs Groundwork looks for. brew and mo back whole modules; npm and pipx only add rows to Packages.
-public let knownTools = ["brew", "mo", "npm", "pipx"]
+/// CLIs Groundwork looks for. brew and mo back whole modules; the rest add rows or cleanups when present.
+public let knownTools = ["brew", "mo", "npm", "pip3", "pipx"]
 
 /// Missing optional tools are normal, not a warning.
-public func isOptionalTool(_ name: String) -> Bool { name == "npm" || name == "pipx" }
+public func isOptionalTool(_ name: String) -> Bool { ["npm", "pip3", "pipx"].contains(name) }
 
 @MainActor
 public func detectTools(console: Console, tools: [String] = knownTools) async -> [ToolStatus] {
@@ -23,7 +23,12 @@ public func detectTools(console: Console, tools: [String] = knownTools) async ->
               let out = try? await console.run(Command(tool, "--version")), out.exitCode == 0
         else { result.append(ToolStatus(name: tool, version: nil)); continue }
         let version = out.stdout.split(separator: "\n").first { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
-        result.append(ToolStatus(name: tool, version: version.map(String.init) ?? tool))
+        // "pip 25.2 from /opt/homebrew/lib/…" -> "pip 25.2": the path is noise in a version column.
+        let short = version.map { line -> String in
+            let text = String(line)
+            return text.range(of: " from /").map { String(text[..<$0.lowerBound]) } ?? text
+        }
+        result.append(ToolStatus(name: tool, version: short ?? tool))
     }
     return result
 }
@@ -37,6 +42,7 @@ public func installAction(for tool: String) -> Action? {
         return Action(title: String(localized: "Install Mole"), command: a.command, summarize: a.summarize)
     case "pipx": return Brew.install("pipx")
     case "npm": return Brew.install("node") // npm ships with Node
+    case "pip3": return Brew.install("python") // pip ships with Python
     default: return nil
     }
 }
