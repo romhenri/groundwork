@@ -1,7 +1,7 @@
 import GroundworkCore
 import SwiftUI
 
-/// Storage only: Mole's cleanups, targeted caches, the disk map and past cleanups.
+/// The disk: how full it is, cache cleanups, where the space went, and past cleanups. Mole's own commands live on the Mole page.
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
 
@@ -9,10 +9,15 @@ struct CleanupView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 StorageSection()
-                MoleSection()
                 EstimateList(title: "Targeted cleanups", symbol: "scope",
                              entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
-                DiskMapView()
+                if model.isInstalled("mo") == true {
+                    DiskMapView()
+                } else {
+                    GroupBox {
+                        Text("The disk map uses Mole (`mo analyze`). Install Mole from the Mole page to see it.").foregroundStyle(.secondary)
+                    } label: { Label("Disk map", systemImage: "chart.bar.xaxis") }
+                }
                 CleanupHistory()
             }
             .padding(16)
@@ -91,33 +96,6 @@ private struct Legend: View {
     }
 }
 
-/// Mole's storage commands, or how to get Mole.
-private struct MoleSection: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        switch model.isInstalled("mo") {
-        case nil: ProgressView().frame(maxWidth: .infinity)
-        case false?:
-            GroupBox {
-                HStack {
-                    Text("Mole is not installed. Install with brew?")
-                    Spacer()
-                    if let install = installAction(for: "mo") {
-                        Button("Install") { model.perform(install) }.disabled(model.isInstalled("brew") != true)
-                    }
-                }
-            } label: { Label("Mole", systemImage: "sparkles") }
-        case true?:
-            VStack(alignment: .leading, spacing: 4) {
-                EstimateList(title: "Mole", symbol: "sparkles", entries: MoleTask.all.map(EstimateEntry.init))
-                Text("Powered by [Mole](https://github.com/tw93/Mole), run as your installed `mo`.")
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-        }
-    }
-}
-
 /// A cleanup that can be estimated, then run.
 struct EstimateEntry: Identifiable {
     let id: String
@@ -149,7 +127,7 @@ struct EstimateEntry: Identifiable {
 }
 
 /// Rows of estimate-then-run cleanups, with a total for what has been estimated.
-private struct EstimateList: View {
+struct EstimateList: View {
     @Environment(AppModel.self) private var model
     let title: LocalizedStringKey
     let symbol: String

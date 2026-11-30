@@ -3,8 +3,12 @@ import GroundworkCore
 import SwiftUI
 
 enum Module: String, CaseIterable, Identifiable {
-    case overview = "Overview", packages = "Packages", cleanup = "Cleanup", services = "Local Services", system = "System"
+    // Order of the sidebar and of ⌘1…⌘5: the Mac itself first, then what installed CLI tools provide.
+    case overview = "Overview", system = "System", services = "Local Services", cleanup = "Cleanup", packages = "Packages", mole = "Mole"
     var id: Self { self }
+
+    static let machine: [Module] = [.overview, .system, .services, .cleanup]
+    static let tools: [Module] = [.packages, .mole]
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"
@@ -12,6 +16,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .cleanup: "externaldrive"
         case .services: "network"
         case .system: "heart.text.square"
+        case .mole: "sparkles"
         }
     }
 }
@@ -23,14 +28,9 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            List(Module.allCases, selection: $model.module) { module in
-                Label {
-                    Text(LocalizedStringKey(module.rawValue))
-                } icon: {
-                    // Monochrome symbols. The selected row uses the native highlight (the user's system accent):
-                    // a clay selection needs NSAccentColorName from an asset catalog, which needs Xcode's actool.
-                    Image(systemName: module.symbol).foregroundStyle(.secondary)
-                }
+            List(selection: $model.module) {
+                Section("This Mac") { ForEach(Module.machine) { row($0) } }
+                Section("CLI tools") { ForEach(Module.tools) { row($0) } }
             }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
@@ -45,6 +45,17 @@ struct ContentView: View {
         .tint(.clay)
     }
 
+    private func row(_ module: Module) -> some View {
+        Label {
+            Text(LocalizedStringKey(module.rawValue))
+        } icon: {
+            // Monochrome symbols. The selected row uses the native highlight (the user's system accent):
+            // a clay selection needs NSAccentColorName from an asset catalog, which needs Xcode's actool.
+            Image(systemName: module.symbol).foregroundStyle(.secondary)
+        }
+        .tag(module)
+    }
+
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
         case .overview: OverviewView(select: { model.module = $0 })
@@ -53,6 +64,7 @@ struct ContentView: View {
         case .services: ServicesView()
         case .cleanup: CleanupView()
         case .system: SystemView()
+        case .mole: MoleView()
         }
     }
 }

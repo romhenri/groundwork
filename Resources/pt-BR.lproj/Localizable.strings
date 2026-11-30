@@ -252,3 +252,9 @@
 "Memory by program" = "Memória por programa";
 "1 process" = "1 processo";
 "%lld processes" = "%lld processos";
+"This Mac" = "Este Mac";
+"CLI tools" = "Ferramentas CLI";
+"Commands" = "Comandos";
+"Deep clean and optimize your Mac." = "Limpeza profunda e otimização do seu Mac.";
+"GPL-3.0. Groundwork runs your installed `mo` as a separate process; it never bundles Mole." = "GPL-3.0. O Groundwork roda o `mo` que você instalou como um processo separado; ele nunca embute o Mole.";
+"The disk map uses Mole (`mo analyze`). Install Mole from the Mole page to see it." = "O mapa do disco usa o Mole (`mo analyze`). Instale o Mole pela página do Mole para ver.";

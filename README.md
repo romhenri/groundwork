@@ -34,28 +34,17 @@ Optional tools light up more of the app when they are installed. Groundwork dete
 
 ## Usage example
 
-The UI is in English, or in Brazilian Portuguese when that is your system language. Switch pages with the sidebar or ⌘1 to ⌘5, and refresh a list with ⌘R.
+The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Local Services, Cleanup) and **CLI tools** (Packages, Mole). Switch pages with it or with ⌘1 to ⌘6 in that order, and refresh a list with ⌘R.
 
 ### Overview
 
 Cards for free disk, memory, pending updates, Mole's health score, running services and Keep Awake (screenshot above). Each card opens its page. Below them, the CLIs Groundwork found and their versions, with an Install button for the missing ones.
 
-### Packages
+### System
 
-![Packages: one table for Homebrew formulae and casks, npm and pipx, with outdated versions in yellow](docs/packages.png)
+![System: Mole health score with live CPU, memory and disk gauges](docs/system.png)
 
-One table for Homebrew formulae and casks, global npm packages and pipx apps. Filter by manager or by outdated, search by name, and right click a row to upgrade or uninstall it. The toolbar installs a package with the manager you pick, and **Upgrade all** queues one upgrade per manager in the current filter (`brew upgrade`, `npm update -g`, `pipx upgrade-all`), each with its own confirmation. The **Services** filter lists Homebrew services with Start, Stop and Restart.
-
-### Cleanup
-
-![Cleanup: storage summary, Mole commands with Estimate and Run buttons, and targeted cache cleanups](docs/cleanup.png)
-
-Storage only, in four parts:
-
-1. **Storage.** Free, used and total space on the startup disk, and how much macOS can purge by itself. It turns yellow above 85% used.
-2. **Mole.** One card per Mole command: caches and logs (`mo clean`), project build artifacts (`mo purge --yes`) and installer files (`mo installer`). **Estimate** runs the dry-run and shows how many GB would be freed, with the full item list. **Run…** confirms with that same estimate, without running the dry-run twice. Mole picks installers interactively, so that one opens in Terminal.
-3. **Targeted cleanups.** One cache at a time, with each tool's own command: Homebrew downloads (`brew cleanup --prune=all`), npm, pip, uv, pnpm, Yarn and Docker. Same Estimate, then Run flow, and **Estimate all** adds up what each section could free.
-4. **Disk map.** `mo analyze` for the whole Mac (about 30 s), then click a folder to drill into it.
+Mole's health score with live CPU, memory and disk gauges, streamed from `mo status --watch` only while the page is visible. Below it, **Memory by program** lists what is using the most RAM, from `ps`, with each app counted together with all its helper processes (so Chrome is one line, not forty).
 
 ### Local Services
 
@@ -63,11 +52,28 @@ Storage only, in four parts:
 
 "Who is using port 3000?" answered in one table: every listening TCP port with its process, PID and address, from `lsof`. Homebrew services are merged into the same rows, so "is Postgres running?" and "what is on 5432?" are the same answer. Double click a row to open `localhost:<port>`, or right click to stop the process (with a confirmation naming it and its PID) or restart the brew service.
 
-### System
+### Cleanup
 
-![System: Mole health score with live CPU, memory and disk gauges](docs/system.png)
+![Cleanup: storage summary, targeted cache cleanups with Estimate and Run buttons, and the disk map](docs/cleanup.png)
 
-Mole's health score with live CPU, memory and disk gauges, streamed from `mo status --watch` only while the page is visible. Below it, **Memory by program** lists what is using the most RAM, from `ps`, with each app counted together with all its helper processes (so Chrome is one line, not forty).
+Everything about the disk:
+
+1. **Storage.** Free, used and total space on the startup disk, and how much macOS can purge by itself. It turns yellow above 85% used.
+2. **Targeted cleanups.** One cache at a time, with each tool's own command: Homebrew downloads (`brew cleanup --prune=all`), npm, pip, uv, pnpm, Yarn and Docker. **Estimate** measures what would be freed, **Run…** confirms with that estimate, and **Estimate all** adds up the whole section.
+3. **Disk map.** `mo analyze` for the whole Mac (about 30 s), then click a folder to drill into it.
+4. **Recent cleanups**, from the history.
+
+### Packages
+
+![Packages: one table for Homebrew formulae and casks, npm and pipx, with outdated versions in yellow](docs/packages.png)
+
+One table for Homebrew formulae and casks, global npm packages and pipx apps. Filter by manager or by outdated, search by name, and right click a row to upgrade or uninstall it. The toolbar installs a package with the manager you pick, and **Upgrade all** queues one upgrade per manager in the current filter (`brew upgrade`, `npm update -g`, `pipx upgrade-all`), each with its own confirmation. The **Services** filter lists Homebrew services with Start, Stop and Restart.
+
+### Mole
+
+![Mole page: Mole's banner, version and links, then its commands with Estimate and Run buttons](docs/mole.png)
+
+A page for [Mole](https://github.com/tw93/Mole) itself: its banner, version and links, then one card per command. Caches and logs (`mo clean`), project build artifacts (`mo purge --yes`) and installer files (`mo installer`). **Estimate** runs the dry-run and shows how many GB would be freed, with the full item list, and **Run…** confirms with that same estimate, without running the dry-run twice. Mole picks installers interactively, so that one opens in Terminal.
 
 ### Menu bar
 
