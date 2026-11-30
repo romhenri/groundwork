@@ -9,11 +9,14 @@ public struct ToolStatus: Sendable, Equatable {
     public var installed: Bool { version != nil }
 }
 
-/// CLIs the modules use. brew is required; the others light up their part of the app when present.
-public let requiredTools = ["brew", "mo", "npm", "pipx"]
+/// CLIs Groundwork looks for. brew and mo back whole modules; npm and pipx only add rows to Packages.
+public let knownTools = ["brew", "mo", "npm", "pipx"]
+
+/// Missing optional tools are normal, not a warning.
+public func isOptionalTool(_ name: String) -> Bool { name == "npm" || name == "pipx" }
 
 @MainActor
-public func detectTools(console: Console, tools: [String] = requiredTools) async -> [ToolStatus] {
+public func detectTools(console: Console, tools: [String] = knownTools) async -> [ToolStatus] {
     var result: [ToolStatus] = []
     for tool in tools {
         guard console.runner.locate(tool) != nil,

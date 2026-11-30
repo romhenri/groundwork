@@ -63,7 +63,6 @@
 "Clean up…" = "Limpar…";
 "Search packages" = "Buscar pacotes";
 "Install a package" = "Instalar um pacote";
-"Formula or cask name" = "Nome da fórmula ou do cask";
 "Install" = "Instalar";
 "Upgrade all" = "Atualizar tudo";
 "Upgrade all outdated packages" = "Atualizar todos os pacotes desatualizados";
@@ -151,7 +150,6 @@
 "%lld%% used" = "%lld%% em uso";
 "Updates" = "Atualizações";
 "All packages current" = "Todos os pacotes em dia";
-"Homebrew packages outdated" = "Pacotes do Homebrew desatualizados";
 "Listening ports and brew services" = "Portas em uso e serviços do brew";
 "Keep awake" = "Manter acordado";
 "Off" = "Desligado";
@@ -196,3 +194,5 @@
 "Update all npm packages" = "Atualizar todos os pacotes npm";
 "Upgrade all pipx apps" = "Atualizar todos os apps do pipx";
 "pipx apps upgraded in %@." = "Apps do pipx atualizados em %@.";
+"Manager" = "Gerenciador";
+"Package name" = "Nome do pacote";

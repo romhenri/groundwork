@@ -1,7 +1,7 @@
 import GroundworkCore
 import SwiftUI
 
-struct HomebrewView: View {
+struct PackagesView: View {
     @Environment(AppModel.self) private var model
     @State private var packages: [Package] = []
     @State private var services: [BrewService] = []
@@ -13,6 +13,8 @@ struct HomebrewView: View {
     @State private var selection: Package.ID?
     @State private var installName = ""
     @State private var showInstall = false
+    @State private var installKind = Package.Kind.formula
+    @State private var problems: [String] = []
 
     enum Filter: String, CaseIterable {
         case all = "All", outdated = "Outdated", homebrew = "Homebrew", npm = "npm", pipx = "pipx", services = "Services"
@@ -25,7 +27,7 @@ struct HomebrewView: View {
             let kept = switch filter {
             case .all: true
             case .outdated: p.isOutdated
-            case .homebrew: p.kind == .formula || p.kind == .cask
+            case .homebrew: p.kind.isBrew
             case .npm: p.kind == .npm
             case .pipx: p.kind == .pipx
             case .services: false
@@ -54,15 +56,25 @@ struct HomebrewView: View {
             if let error {
                 Label(error, systemImage: "xmark.octagon").foregroundStyle(Color.danger).padding(.horizontal, 10)
             }
+            ForEach(problems, id: \.self) { problem in
+                Label(problem, systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Color.warning)
+                    .lineLimit(2).padding(.horizontal, 10)
+            }
             if filter == .services { servicesTable } else { packagesTable }
         }
         .searchable(text: $search, placement: .toolbar, prompt: "Search packages")
         .toolbar {
-            Button { showInstall = true } label: { Label("Install", systemImage: "plus") }
+            Button { installKind = filter == .npm ? .npm : filter == .pipx ? .pipx : .formula; showInstall = true } label: { Label("Install", systemImage: "plus") }
                 .help("Install a package")
                 .popover(isPresented: $showInstall) {
                     HStack {
-                        TextField("Formula or cask name", text: $installName).font(.mono()).frame(width: 220)
+                        Picker("Manager", selection: $installKind) {
+                            Text("Homebrew").tag(Package.Kind.formula)
+                            if model.isInstalled("npm") == true { Text("npm").tag(Package.Kind.npm) }
+                            if model.isInstalled("pipx") == true { Text("pipx").tag(Package.Kind.pipx) }
+                        }
+                        .labelsHidden().fixedSize()
+                        TextField("Package name", text: $installName).font(.mono()).frame(width: 200)
                             .onSubmit(install)
                         Button("Install", action: install).disabled(installName.trimmingCharacters(in: .whitespaces).isEmpty)
                     }
@@ -93,7 +105,7 @@ struct HomebrewView: View {
                     if !p.summary.isEmpty { Text(p.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                 }
             }
-            TableColumn("Kind") { p in Text(LocalizedStringKey(Self.kindName[p.kind]!)).foregroundStyle(.secondary) }
+            TableColumn("Kind") { p in Text(LocalizedStringKey(p.kind.label)).foregroundStyle(.secondary) }
                 .width(70)
             TableColumn("Installed") { p in Text(p.installedVersion).font(.mono(.callout)) }.width(min: 80, ideal: 110)
             TableColumn("Latest") { p in
@@ -121,16 +133,22 @@ struct HomebrewView: View {
         .overlay { if !loading && services.isEmpty { ContentUnavailableView("No Homebrew services", systemImage: "gearshape.2") } }
     }
 
-    static let kindName: [Package.Kind: String] = [.formula: "Formula", .cask: "Cask", .npm: "npm", .pipx: "pipx"]
-
-    /// One upgrade per manager, each with its own sheet. pipx can't list what is outdated, so it is included
-    /// whenever pipx apps exist.
+    /// One upgrade per manager in the current filter, each with its own sheet. pipx can't list what is
+    /// outdated, so it is included whenever pipx apps are in view.
     private var upgradeAllActions: [Action] {
-        let brew = outdated.filter { $0.kind == .formula || $0.kind == .cask }.count
-        let npm = outdated.filter { $0.kind == .npm }.count
+        let wants = { (k: Package.Kind) in
+            switch filter {
+            case .homebrew: k.isBrew
+            case .npm: k == .npm
+            case .pipx: k == .pipx
+            default: true
+            }
+        }
+        let brew = outdated.filter { $0.kind.isBrew && wants($0.kind) }.count
+        let npm = outdated.filter { $0.kind == .npm && wants(.npm) }.count
         return (brew > 0 ? [Brew.upgradeAll(count: brew)] : [])
             + (npm > 0 ? [Npm.updateAll(count: npm)] : [])
-            + (packages.contains { $0.kind == .pipx } ? [Pipx.upgradeAll] : [])
+            + (wants(.pipx) && packages.contains { $0.kind == .pipx } ? [Pipx.upgradeAll] : [])
     }
 
     private func install() {
@@ -138,17 +156,15 @@ struct HomebrewView: View {
         guard !name.isEmpty else { return }
         showInstall = false
         installName = ""
-        model.perform(Brew.install(name))
+        model.perform(Packages.install(name, with: installKind))
     }
 
     private func load() async {
         loading = true
         defer { loading = false }
         do {
-            var all = try await Brew.loadPackages(console: model.console)
-            if model.isInstalled("npm") == true { all += try await Npm.loadPackages(console: model.console) }
-            if model.isInstalled("pipx") == true { all += try await Pipx.loadPackages(console: model.console) }
-            packages = all.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+            (packages, problems) = try await Packages.loadAll(console: model.console, npm: model.isInstalled("npm") == true,
+                                                              pipx: model.isInstalled("pipx") == true)
             services = try await Brew.loadServices(console: model.console)
             error = nil
         } catch is CancellationError {

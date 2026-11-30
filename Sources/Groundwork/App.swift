@@ -74,7 +74,13 @@ final class AppModel {
     /// nil until detection has run.
     func isInstalled(_ tool: String) -> Bool? { tools.first { $0.name == tool }?.installed }
 
-    func perform(_ action: Action) { flow = ActionFlow(action, console: console, history: history) }
+    /// The last action's command, so closing an install sheet can re-detect tools.
+    private var lastCommand: Command?
+
+    func perform(_ action: Action) {
+        lastCommand = action.command
+        flow = ActionFlow(action, console: console, history: history)
+    }
 
     /// Runs actions one after another, each with its own sheet, preview and confirmation.
     func performAll(_ actions: [Action]) {
@@ -90,7 +96,7 @@ final class AppModel {
 
     func flowClosed() {
         // After an install, look for the tools again so the module comes alive without a relaunch.
-        if tools.contains(where: { !$0.installed }) { Task { await detect() } }
+        if lastCommand?.arguments.first == "install" { Task { await detect() } }
         if !queued.isEmpty {
             let next = queued.removeFirst()
             // Let the closing sheet finish dismissing before presenting the next one.
@@ -108,9 +114,9 @@ final class AppModel {
         listeners = try? await Ports.load(console: console)
         let services = (try? await Brew.loadServices(console: console)) ?? []
         runningServices = runningServiceCount(listeners: listeners ?? [], services: services)
-        var packages = (try? await Brew.loadPackages(console: console)) ?? []
-        if isInstalled("npm") == true { packages += (try? await Npm.loadPackages(console: console)) ?? [] }
-        outdated = packages.filter(\.isOutdated).count
+        if let all = try? await Packages.loadAll(console: console, npm: isInstalled("npm") == true, pipx: false) {
+            outdated = all.packages.filter(\.isOutdated).count
+        }
     }
 }
 

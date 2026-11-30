@@ -53,5 +53,41 @@ private func data(_ name: String) throws -> Data { Data(try fixture(name).utf8) 
 @Test func npmAndPipxInstallThroughBrew() {
     #expect(installAction(for: "pipx")?.command == Command("brew", "install", "pipx"))
     #expect(installAction(for: "npm")?.command == Command("brew", "install", "node"))
-    #expect(requiredTools == ["brew", "mo", "npm", "pipx"])
+    #expect(knownTools == ["brew", "mo", "npm", "pipx"])
+}
+
+@Test func pipxRowsAreNamedByVenvSoSuffixedAppsGetTheRightCommands() throws {
+    let json = #"{"pipx_spec_version":"0.1","venvs":{"black@23":{"metadata":{"main_package":{"package":"black","package_version":"23.12.1","suffix":"@23"}}}}}"#
+    let p = try #require(try Pipx.parsePackages(Data(json.utf8)).first)
+    #expect(p.name == "black@23")
+    #expect(Packages.upgrade(p).command == Command("pipx", "upgrade", "black@23"))
+}
+
+@Test func installUsesTheChosenManager() {
+    #expect(Packages.install("jq", with: .formula).command == Command("brew", "install", "jq"))
+    #expect(Packages.install("typescript", with: .npm).command == Command("npm", "install", "-g", "typescript"))
+    #expect(Packages.install("ruff", with: .pipx).command == Command("pipx", "install", "ruff"))
+}
+
+@Test func brewRowsReuseBrewsOwnActions() {
+    let node = Package(name: "node", kind: .formula, summary: "", installedVersion: "24.1.0")
+    #expect(Packages.uninstall(node).command == Brew.uninstall(node).command)
+    #expect(Package.Kind.cask.isBrew && Package.Kind.formula.isBrew && !Package.Kind.npm.isBrew)
+}
+
+@MainActor @Test func optionalManagersFailOnTheirOwn() async throws {
+    let console = Console(runner: FakeRunner([
+        Brew.infoInstalled: .init(stdout: try fixture("brew-info-installed.json")),
+        Brew.outdatedCommand: .init(stdout: try fixture("brew-outdated.json")),
+        Npm.listCommand: .init(stderr: "npm ERR! broken\n", exitCode: 1),
+        Pipx.listCommand: .init(stdout: "not json"),
+    ]))
+    let result = try await Packages.loadAll(console: console, npm: true, pipx: true)
+    #expect(result.packages.count == 10) // brew rows survive
+    #expect(result.problems.count == 2)
+}
+
+@Test func onlyBrewAndMoleAreRequired() {
+    #expect(isOptionalTool("npm") && isOptionalTool("pipx"))
+    #expect(!isOptionalTool("brew") && !isOptionalTool("mo"))
 }

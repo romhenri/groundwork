@@ -47,7 +47,19 @@ public func formatDuration(_ seconds: TimeInterval, locale: Locale = uiLocale) -
 public var uiLocale: Locale { Locale(identifier: Bundle.main.preferredLocalizations.first ?? "en") }
 
 public struct Package: Identifiable, Equatable, Sendable {
-    public enum Kind: String, Sendable { case formula, cask, npm, pipx }
+    public enum Kind: String, Sendable {
+        case formula, cask, npm, pipx
+        public var isBrew: Bool { self == .formula || self == .cask }
+        /// Shown in the Kind column (localized by the app).
+        public var label: String {
+            switch self {
+            case .formula: "Formula"
+            case .cask: "Cask"
+            case .npm: "npm"
+            case .pipx: "pipx"
+            }
+        }
+    }
 
     public let name: String
     public let kind: Kind
@@ -132,9 +144,10 @@ extension Brew {
     }
 
     /// Destructive: no dry-run exists, so the preview names exactly what goes.
-    public static func uninstall(_ p: Package) -> Action {
+    /// `command` lets npm and pipx rows share the same preview and copy.
+    public static func uninstall(_ p: Package, command: Command? = nil) -> Action {
         let label = "\(p.name) \(p.installedVersion)"
-        return Action(title: String(localized: "Uninstall \(p.name)"), command: Command("brew", ["uninstall"] + p.kindFlag + [p.name]),
+        return Action(title: String(localized: "Uninstall \(p.name)"), command: command ?? Command("brew", ["uninstall"] + p.kindFlag + [p.name]),
                       preview: PreviewStep(command: nil) { _ in Preview(items: [label], message: String(localized: "This uninstalls \(label). Run?")) },
                       summarize: { _, _ in String(localized: "\(p.name) uninstalled.") })
     }

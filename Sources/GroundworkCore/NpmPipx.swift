@@ -51,9 +51,9 @@ public enum Pipx {
     }
 
     public static func parsePackages(_ data: Data) throws -> [Package] {
-        try JSONDecoder().decode(List.self, from: data).venvs.values.map {
-            let main = $0.metadata.main_package
-            return Package(name: main.package, kind: .pipx, summary: "", installedVersion: main.package_version)
+        // The venv name is what pipx commands take (it includes any --suffix), so it names the row.
+        try JSONDecoder().decode(List.self, from: data).venvs.map { venv, info in
+            Package(name: venv, kind: .pipx, summary: "", installedVersion: info.metadata.main_package.package_version)
         }
         .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
@@ -61,7 +61,7 @@ public enum Pipx {
     private struct List: Decodable {
         struct Venv: Decodable {
             struct Metadata: Decodable {
-                struct Main: Decodable { let package: String; let package_version: String }
+                struct Main: Decodable { let package_version: String }
                 let main_package: Main
             }
             let metadata: Metadata
@@ -70,33 +70,53 @@ public enum Pipx {
     }
 }
 
-/// Per-manager actions for a row of the Packages table.
+/// Per-manager actions and loading for the Packages table.
 public enum Packages {
     public static func upgrade(_ p: Package) -> Action {
         switch p.kind {
-        case .formula, .cask: return Brew.upgrade(p)
-        case .npm:
-            return Action(title: String(localized: "Upgrade \(p.name)"), command: Command("npm", "install", "-g", "\(p.name)@latest")) { _, d in
-                String(localized: "\(p.name) updated in \(formatDuration(d)).")
-            }
-        case .pipx:
-            return Action(title: String(localized: "Upgrade \(p.name)"), command: Command("pipx", "upgrade", p.name)) { _, d in
-                String(localized: "\(p.name) updated in \(formatDuration(d)).")
-            }
+        case .formula, .cask: Brew.upgrade(p)
+        case .npm: updated(p.name, Command("npm", "install", "-g", "\(p.name)@latest"))
+        case .pipx: updated(p.name, Command("pipx", "upgrade", p.name))
         }
     }
 
-    /// Destructive: the preview names exactly what goes.
     public static func uninstall(_ p: Package) -> Action {
-        let command = switch p.kind {
-        case .formula, .cask: Brew.uninstall(p).command
-        case .npm: Command("npm", "uninstall", "-g", p.name)
-        case .pipx: Command("pipx", "uninstall", p.name)
+        switch p.kind {
+        case .formula, .cask: Brew.uninstall(p)
+        case .npm: Brew.uninstall(p, command: Command("npm", "uninstall", "-g", p.name))
+        case .pipx: Brew.uninstall(p, command: Command("pipx", "uninstall", p.name))
         }
-        let label = "\(p.name) \(p.installedVersion)"
-        return Action(title: String(localized: "Uninstall \(p.name)"), command: command,
-                      preview: PreviewStep(command: nil) { _ in Preview(items: [label], message: String(localized: "This uninstalls \(label). Run?")) },
-                      summarize: { _, _ in String(localized: "\(p.name) uninstalled.") })
+    }
+
+    /// Install with a manager; brew works out by itself whether the name is a formula or a cask.
+    public static func install(_ name: String, with kind: Package.Kind) -> Action {
+        switch kind {
+        case .formula, .cask: Brew.install(name)
+        case .npm: installed(name, Command("npm", "install", "-g", name))
+        case .pipx: installed(name, Command("pipx", "install", name))
+        }
+    }
+
+    /// Homebrew must load; npm and pipx are optional, so each failure is reported without hiding the rest.
+    @MainActor
+    public static func loadAll(console: Console, npm: Bool, pipx: Bool) async throws -> (packages: [Package], problems: [String]) {
+        var packages = try await Brew.loadPackages(console: console)
+        var problems: [String] = []
+        if npm {
+            do { packages += try await Npm.loadPackages(console: console) } catch { problems.append("npm: \(error)") }
+        }
+        if pipx {
+            do { packages += try await Pipx.loadPackages(console: console) } catch { problems.append("pipx: \(error)") }
+        }
+        return (packages.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }, problems)
+    }
+
+    private static func updated(_ name: String, _ command: Command) -> Action {
+        Action(title: String(localized: "Upgrade \(name)"), command: command) { _, d in String(localized: "\(name) updated in \(formatDuration(d)).") }
+    }
+
+    private static func installed(_ name: String, _ command: Command) -> Action {
+        Action(title: String(localized: "Install \(name)"), command: command) { _, d in String(localized: "\(name) installed in \(formatDuration(d)).") }
     }
 }
 

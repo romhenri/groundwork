@@ -3,12 +3,12 @@ import GroundworkCore
 import SwiftUI
 
 enum Module: String, CaseIterable, Identifiable {
-    case overview = "Overview", homebrew = "Packages", cleanup = "Cleanup", services = "Local Services"
+    case overview = "Overview", packages = "Packages", cleanup = "Cleanup", services = "Local Services"
     var id: Self { self }
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"
-        case .homebrew: "shippingbox"
+        case .packages: "shippingbox"
         case .cleanup: "externaldrive"
         case .services: "network"
         }
@@ -47,8 +47,8 @@ struct ContentView: View {
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
         case .overview: OverviewView(select: { model.module = $0 })
-        case .homebrew:
-            if model.isInstalled("brew") == false { MissingTool(tool: "brew") } else { HomebrewView() }
+        case .packages:
+            if model.isInstalled("brew") == false { MissingTool(tool: "brew") } else { PackagesView() }
         case .services: ServicesView()
         case .cleanup: CleanupView()
         }
@@ -69,7 +69,7 @@ struct ToolsView: View {
                         HStack {
                             Group { if let v = tool.version { Text(v) } else { Text("Not installed") } }
                                 .font(.mono(.callout))
-                                .foregroundStyle(tool.installed ? Color.secondary : Color.warning)
+                                .foregroundStyle(tool.installed || isOptionalTool(tool.name) ? Color.secondary : Color.warning)
                             if !tool.installed, let install = installAction(for: tool.name) {
                                 Button("Install…") { model.perform(install) }.controlSize(.small)
                                     .disabled(model.isInstalled("brew") != true)
@@ -78,7 +78,7 @@ struct ToolsView: View {
                     } label: {
                         Label(tool.name, systemImage: tool.installed ? "checkmark.circle.fill" : "exclamationmark.circle")
                             .font(.mono())
-                            .foregroundStyle(tool.installed ? Color.success : Color.warning)
+                            .foregroundStyle(tool.installed ? Color.success : isOptionalTool(tool.name) ? Color.secondary : Color.warning)
                     }
                 }
             }
@@ -131,7 +131,7 @@ struct OverviewView: View {
                     Card(title: "Updates", symbol: "shippingbox",
                          value: model.outdated.map(String.init) ?? "…",
                          detail: model.outdated.map { $0 == 0 ? String(localized: "All packages current") : String(localized: "Packages outdated") } ?? "",
-                         warn: (model.outdated ?? 0) > 0) { select(.homebrew) }
+                         warn: (model.outdated ?? 0) > 0) { select(.packages) }
                     Card(title: "Services", symbol: "network",
                          value: model.runningServices.map(String.init) ?? "…",
                          detail: String(localized: "Listening ports and brew services"), warn: false) { select(.services) }
