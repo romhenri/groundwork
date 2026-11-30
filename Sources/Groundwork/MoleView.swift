@@ -1,7 +1,7 @@
 import GroundworkCore
 import SwiftUI
 
-/// Mole, the tool: who it is, then its storage commands to estimate and run.
+/// Mole, the tool: who it is, its storage commands, then the targeted cache cleanups below.
 struct MoleView: View {
     @Environment(AppModel.self) private var model
 
@@ -14,6 +14,9 @@ struct MoleView: View {
                 VStack(alignment: .leading, spacing: 16) {
                     MoleHeader(version: model.tools.first { $0.name == "mo" }?.version)
                     EstimateList(title: "Commands", symbol: "terminal", entries: MoleTask.all.map(EstimateEntry.init))
+                    // Not Mole, but the same estimate-then-run cleanups with each tool's own command.
+                    EstimateList(title: "Targeted cleanups", symbol: "scope",
+                                 entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
                 }
                 .padding(16)
             }
@@ -55,18 +58,5 @@ private struct MoleHeader: View {
         }
         .padding(16)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
-    }
-}
-
-/// Cache cleanups with each tool's own command, only for the tools that are installed.
-struct CachesView: View {
-    @Environment(AppModel.self) private var model
-
-    var body: some View {
-        ScrollView {
-            EstimateList(title: "Targeted cleanups", symbol: "scope",
-                         entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
-                .padding(16)
-        }
     }
 }

@@ -4,11 +4,11 @@ import SwiftUI
 
 enum Module: String, CaseIterable, Identifiable {
     // Order of the sidebar and of ⌘1…⌘5: the Mac itself first, then what installed CLI tools provide.
-    case overview = "Overview", system = "System", services = "Local Services", cleanup = "Cleanup", packages = "Packages", mole = "Mole", caches = "Targeted cleanups"
+    case overview = "Overview", system = "System", services = "Local Services", cleanup = "Cleanup", packages = "Packages", mole = "Mole"
     var id: Self { self }
 
     static let machine: [Module] = [.overview, .system, .services, .cleanup]
-    static let tools: [Module] = [.packages, .mole, .caches]
+    static let tools: [Module] = [.packages, .mole]
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"
@@ -17,7 +17,6 @@ enum Module: String, CaseIterable, Identifiable {
         case .services: "network"
         case .system: "heart.text.square"
         case .mole: "sparkles"
-        case .caches: "scope"
         }
     }
 }
@@ -66,7 +65,6 @@ struct ContentView: View {
         case .cleanup: CleanupView()
         case .system: SystemView()
         case .mole: MoleView()
-        case .caches: CachesView()
         }
     }
 }
