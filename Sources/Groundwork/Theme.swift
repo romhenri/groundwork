@@ -22,7 +22,7 @@ extension Font {
     static func mono(_ style: Font.TextStyle = .body) -> Font { .system(style, design: .monospaced).monospacedDigit() }
 }
 
-// App icon: layered clay strata with a `>_` cursor rising from the top layer. No mole, so it never
+// App icon: layered clay strata with a `>_<` face rising from the top layer. No mole, so it never
 // reads as an official Mole product. bundle.sh renders it via `Groundwork --render-icon out.png`.
 private let size: CGFloat = 1024
 
@@ -58,7 +58,7 @@ private let size: CGFloat = 1024
     NSGraphicsContext.restoreGraphicsState()
 
     let font = NSFont.monospacedSystemFont(ofSize: 250, weight: .bold)
-    let cursor = NSAttributedString(string: ">_", attributes: [.font: font, .foregroundColor: NSColor(hex: 0x16130F)])
+    let cursor = NSAttributedString(string: ">_<", attributes: [.font: font, .foregroundColor: NSColor(hex: 0x16130F)])
     let w = cursor.size().width
     cursor.draw(at: CGPoint(x: (size - w) / 2, y: 545))
     return true
