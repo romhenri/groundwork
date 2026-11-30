@@ -269,7 +269,7 @@ struct HealthPanel: View {
                     }
                     Gauge(label: "CPU", percent: h.cpuUsage, detail: "\(Int(h.cpuUsage.rounded()))%")
                     Gauge(label: "Memory", percent: h.memoryUsedPercent,
-                          detail: String(localized: "\(Int(h.memoryUsedPercent.rounded()))% · pressure \(h.memoryPressure)"))
+                          detail: "\(Int(h.memoryUsedPercent.rounded()))% · \(pressureLabel(h.memoryPressure))")
                     if let used = h.diskUsed, let total = h.diskTotal, let pct = h.diskUsedPercent {
                         Gauge(label: "Disk", percent: pct,
                               detail: String(localized: "\(bytes(total - used)) free of \(bytes(total))"))

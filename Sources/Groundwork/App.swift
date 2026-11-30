@@ -58,6 +58,7 @@ final class AppModel {
     private(set) var runningServices: Int?
     private(set) var health: SystemHealth?
     private var refreshing = false
+    private var refreshAgain = false
 
     init() {
         keepAwake = KeepAwake(console: console)
@@ -70,7 +71,11 @@ final class AppModel {
         }
     }
 
-    func detect() async { tools = await detectTools(console: console) }
+    /// Detects tools, then reloads the summary: cards that need Mole or npm skip them until detection is done.
+    func detect() async {
+        tools = await detectTools(console: console)
+        await refreshSummary()
+    }
 
     /// nil until detection has run.
     func isInstalled(_ tool: String) -> Bool? { tools.first { $0.name == tool }?.installed }
@@ -108,9 +113,13 @@ final class AppModel {
     }
 
     func refreshSummary() async {
-        guard !refreshing else { return }
+        // A refresh asked for mid-run (e.g. right after detection) runs once more at the end, with fresh inputs.
+        guard !refreshing else { refreshAgain = true; return }
         refreshing = true
-        defer { refreshing = false }
+        defer {
+            refreshing = false
+            if refreshAgain { refreshAgain = false; Task { await refreshSummary() } }
+        }
         disk = DiskSpace.startup()
         if isInstalled("mo") == true { health = try? await Mole.loadStatus(console: console) }
         listeners = try? await Ports.load(console: console)
