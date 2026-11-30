@@ -4,11 +4,11 @@ import SwiftUI
 
 enum Module: String, CaseIterable, Identifiable {
     // Order of the sidebar and of ⌘1…⌘5: the Mac itself first, then what installed CLI tools provide.
-    case overview = "Overview", system = "System", services = "Local Services", cleanup = "Cleanup", packages = "Packages", mole = "Mole"
+    case overview = "Overview", system = "System", cleanup = "Cleanup", packages = "Packages", services = "Local Services", mole = "Mole"
     var id: Self { self }
 
-    static let machine: [Module] = [.overview, .system, .services, .cleanup]
-    static let tools: [Module] = [.packages, .mole]
+    static let machine: [Module] = [.overview, .system, .cleanup, .packages, .services]
+    static let tools: [Module] = [.mole]
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"

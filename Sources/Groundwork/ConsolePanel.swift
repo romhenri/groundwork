@@ -35,7 +35,6 @@ struct ConsolePanel: View {
                 HistoryList(history: history)
                     .frame(height: 200)
                     .background(Color.consoleBackground)
-                    .environment(\.colorScheme, .dark)
             } else if open {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -52,7 +51,6 @@ struct ConsolePanel: View {
                 }
                 .frame(height: 200)
                 .background(Color.consoleBackground)
-                .environment(\.colorScheme, .dark)
             }
         }
     }
@@ -64,7 +62,7 @@ private struct SessionView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
             HStack(spacing: 6) {
-                Text("$ " + session.command.display).foregroundStyle(Color.clay)
+                Text("$ " + session.command.display).foregroundStyle(Color.commandText)
                 Spacer()
                 status
             }
@@ -97,7 +95,7 @@ private struct HistoryList: View {
         HSplitView {
             List(history.records.reversed(), selection: $selected) { record in
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(record.command).font(.mono(.caption)).foregroundStyle(Color.clay)
+                    Text(record.command).font(.mono(.caption)).foregroundStyle(Color.commandText)
                     HStack {
                         Text(record.summary)
                         Spacer()

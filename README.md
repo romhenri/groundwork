@@ -34,7 +34,7 @@ Optional tools light up more of the app when they are installed. Groundwork dete
 
 ## Usage example
 
-The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Local Services, Cleanup) and **CLI tools** (Packages, Mole). Switch pages with it or with ⌘1 to ⌘6 in that order, and refresh a list with ⌘R.
+The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Cleanup, Packages, Local Services) and **CLI tools** (Mole). Switch pages with it or with ⌘1 to ⌘6 in that order, and refresh a list with ⌘R.
 
 ### Overview
 
@@ -45,12 +45,6 @@ Cards for free disk, memory, pending updates, Mole's health score, running servi
 ![System: Mole health score with live CPU, memory and disk gauges](docs/system.png)
 
 Mole's health score with live CPU, memory and disk gauges, streamed from `mo status --watch` only while the page is visible. Below it, **Memory by program** lists what is using the most RAM, from `ps`, with each app counted together with all its helper processes (so Chrome is one line, not forty).
-
-### Local Services
-
-![Local Services: every listening TCP port with its process, PID, status and address](docs/services.png)
-
-"Who is using port 3000?" answered in one table: every listening TCP port with its process, PID and address, from `lsof`. Homebrew services are merged into the same rows, so "is Postgres running?" and "what is on 5432?" are the same answer. Double click a row to open `localhost:<port>`, or right click to stop the process (with a confirmation naming it and its PID) or restart the brew service.
 
 ### Cleanup
 
@@ -68,6 +62,12 @@ Everything about the disk:
 ![Packages: one table for Homebrew formulae and casks, npm and pipx, with outdated versions in yellow](docs/packages.png)
 
 One table for Homebrew formulae and casks, global npm packages and pipx apps. Filter by manager or by outdated, search by name, and right click a row to upgrade or uninstall it. The toolbar installs a package with the manager you pick, and **Upgrade all** queues one upgrade per manager in the current filter (`brew upgrade`, `npm update -g`, `pipx upgrade-all`), each with its own confirmation. The **Services** filter lists Homebrew services with Start, Stop and Restart.
+
+### Local Services
+
+![Local Services: every listening TCP port with its process, PID, status and address](docs/services.png)
+
+"Who is using port 3000?" answered in one table: every listening TCP port with its process, PID and address, from `lsof`. Homebrew services are merged into the same rows, so "is Postgres running?" and "what is on 5432?" are the same answer. Double click a row to open `localhost:<port>`, or right click to stop the process (with a confirmation naming it and its PID) or restart the brew service.
 
 ### Mole
 

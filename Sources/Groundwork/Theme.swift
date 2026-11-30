@@ -11,7 +11,16 @@ extension NSColor {
 extension Color {
     static let clay = Color(nsColor: NSColor(hex: 0xC2703D))
     static let clayDark = Color(nsColor: NSColor(hex: 0x8E4A22))
-    static let consoleBackground = Color(nsColor: NSColor(hex: 0x16130F))
+    /// Code and Console background: near-black in dark mode, the icon's warm cream in light mode.
+    static let consoleBackground = adaptive(dark: 0x16130F, light: 0xF3EDE4)
+    /// Commands on that background: clay in dark mode, dark clay in light mode for contrast on cream.
+    static let commandText = adaptive(dark: 0xC2703D, light: 0x8E4A22)
+
+    private static func adaptive(dark: UInt32, light: UInt32) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            NSColor(hex: appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? dark : light)
+        })
+    }
     static let success = Color(nsColor: NSColor(hex: 0x3FA66B))
     static let warning = Color(nsColor: NSColor(hex: 0xD9A23A))
     static let danger = Color(nsColor: NSColor(hex: 0xD2553F))

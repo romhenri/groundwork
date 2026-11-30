@@ -87,7 +87,7 @@ struct CommandBox: View {
         }
         .padding(10)
         .background(Color.consoleBackground, in: RoundedRectangle(cornerRadius: 6))
-        .foregroundStyle(Color.clay)
+        .foregroundStyle(Color.commandText)
     }
 }
 
