@@ -211,6 +211,7 @@ struct KeepAwakeControls: View {
                 ForEach([(30, "30 min"), (60, "1 h"), (120, "2 h")], id: \.0) { minutes, label in
                     Button(LocalizedStringKey(label)) { Task { await awake.run(for: minutes * 60) } }
                 }
+                Button("Until stopped") { Task { await awake.runUntilStopped() } }
                 Spacer()
                 if awake.state != .off { Button("Stop") { awake.stop() } }
             }
@@ -234,6 +235,7 @@ struct KeepAwakeControls: View {
         case .off: String(localized: "Off")
         case .until(let end): String(localized: "until \(end.formatted(date: .omitted, time: .shortened))")
         case .whileRunning(let pid): String(localized: "until PID \(String(pid)) exits")
+        case .untilStopped: String(localized: "until stopped")
         }
     }
 }

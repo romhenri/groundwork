@@ -70,3 +70,16 @@ import GroundworkCore
     await run.value
     #expect(awake.state == .off)
 }
+
+@MainActor @Test func keepsAwakeUntilStoppedWithNoTimeLimit() async {
+    let command = Command("caffeinate", "-di")
+    let runner = FakeRunner([command: .init(hangs: true)])
+    let awake = KeepAwake(console: Console(runner: runner))
+    let run = Task { await awake.runUntilStopped() }
+    await eventually { runner.executed == [command] }
+    #expect(awake.state == .untilStopped)
+    #expect(awake.command == command)
+    awake.stop()
+    await run.value
+    #expect(awake.state == .off)
+}

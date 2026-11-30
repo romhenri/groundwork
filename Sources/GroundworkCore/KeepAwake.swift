@@ -9,6 +9,8 @@ public final class KeepAwake {
         case off
         case until(Date)
         case whileRunning(pid: Int32)
+        /// No time limit: stays on until turned off or the app quits.
+        case untilStopped
     }
 
     public private(set) var state = State.off
@@ -21,6 +23,10 @@ public final class KeepAwake {
 
     public func run(for seconds: Int) async {
         await run(Command("caffeinate", "-di", "-t", "\(seconds)"), .until(Date().addingTimeInterval(TimeInterval(seconds))))
+    }
+
+    public func runUntilStopped() async {
+        await run(Command("caffeinate", "-di"), .untilStopped)
     }
 
     public func run(untilPID pid: Int32) async {

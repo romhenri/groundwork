@@ -73,7 +73,7 @@ Mole's health score with live CPU, memory and disk gauges, streamed from `mo sta
 
 <img src="docs/menubar.png" width="300" alt="Menu bar panel: free disk, updates, listening ports, quick maintenance and Keep Awake">
 
-The cup icon lives in the menu bar, and Groundwork keeps running there after you close the window. The panel shows free disk, pending updates and listening ports, runs **Quick maintenance** (Homebrew cleanup, then Mole clean, each previewed first), and holds **Keep awake**: `caffeinate` for 30 min, 1 h, 2 h or until a PID exits. The cup fills while it is on, and quitting the app always stops it.
+The cup icon lives in the menu bar, and Groundwork keeps running there after you close the window. The panel shows free disk, pending updates and listening ports, runs **Quick maintenance** (Homebrew cleanup, then Mole clean, each previewed first), and holds **Keep awake**: `caffeinate` for 30 min, 1 h, 2 h, until a PID exits, or until you stop it. The cup fills while it is on, and quitting the app always stops it.
 
 ### Console and history
 
