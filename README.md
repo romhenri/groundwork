@@ -61,6 +61,7 @@ Everything about the disk:
 1. **Storage.** Free, used and total space on the startup disk, and how much macOS can purge by itself. It turns yellow above 85% used.
 2. **Disk map.** `mo analyze` for the whole Mac (about 30 s), then click a folder to drill into it.
 3. **Recent cleanups**, from the history.
+4. **Targeted cleanups**, the same list as on their own page (below), so the page ends with what can be cleaned.
 
 ### Packages
 

@@ -1,7 +1,7 @@
 import GroundworkCore
 import SwiftUI
 
-/// The disk: how full it is, where the space went, and past cleanups. Mole's commands and the cache cleanups have their own pages.
+/// The disk: how full it is, where the space went, past cleanups, and the cache cleanups (also on their own page).
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
 
@@ -17,6 +17,9 @@ struct CleanupView: View {
                     } label: { Label("Disk map", systemImage: "chart.bar.xaxis") }
                 }
                 CleanupHistory()
+                // Also on its own page; here so the whole disk story ends with what can be cleaned.
+                EstimateList(title: "Targeted cleanups", symbol: "scope",
+                             entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
             }
             .padding(16)
         }
