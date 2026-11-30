@@ -17,7 +17,7 @@ enum Module: String, CaseIterable, Identifiable {
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @AppStorage("consoleOpen") private var consoleOpen = true
+    @AppStorage("consoleOpen") private var consoleOpen = false
 
     var body: some View {
         @Bindable var model = model

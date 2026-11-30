@@ -57,10 +57,15 @@ private let size: CGFloat = 1024
     }
     NSGraphicsContext.restoreGraphicsState()
 
+    // Centred on the glyphs' ink (not the text box): horizontally in the icon, vertically in the cream band
+    // between the top stratum (~560) and the top of the body (924).
     let font = NSFont.monospacedSystemFont(ofSize: 250, weight: .bold)
-    let cursor = NSAttributedString(string: ">_<", attributes: [.font: font, .foregroundColor: NSColor(hex: 0x16130F)])
-    let w = cursor.size().width
-    cursor.draw(at: CGPoint(x: (size - w) / 2, y: 545))
+    let face = NSAttributedString(string: ">_<", attributes: [.font: font, .foregroundColor: NSColor(hex: 0x16130F)])
+    let line = CTLineCreateWithAttributedString(face)
+    let ctx = NSGraphicsContext.current!.cgContext
+    let ink = CTLineGetImageBounds(line, ctx)
+    ctx.textPosition = CGPoint(x: size / 2 - ink.midX, y: (560 + 924) / 2 - ink.midY)
+    CTLineDraw(line, ctx)
     return true
 }
 
