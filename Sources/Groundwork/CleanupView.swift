@@ -8,6 +8,7 @@ struct CleanupView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                StorageSection()
                 MoleSection()
                 EstimateList(title: "Targeted cleanups", symbol: "scope",
                              entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
@@ -15,6 +16,77 @@ struct CleanupView: View {
                 CleanupHistory()
             }
             .padding(16)
+        }
+    }
+}
+
+/// The startup disk at a glance: free, used, total, and what macOS can free by itself.
+private struct StorageSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        GroupBox {
+            if let d = model.disk {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(bytes(d.free)).font(.system(size: 30, weight: .semibold, design: .monospaced))
+                            .foregroundStyle(d.isLow ? Color.warning : Color.primary)
+                        Text("free of \(bytes(d.total))").foregroundStyle(.secondary)
+                        Spacer()
+                        Text("\(Int((d.usedFraction * 100).rounded()))% used").font(.mono(.callout))
+                            .foregroundStyle(d.isLow ? Color.warning : Color.secondary)
+                    }
+                    StorageBar(disk: d)
+                    HStack(spacing: 16) {
+                        Legend(color: d.isLow ? .warning : .clay, label: "Used", value: bytes(d.used))
+                        if d.purgeable > 0 {
+                            Legend(color: .clay.opacity(0.35), label: "Purgeable by macOS", value: bytes(d.purgeable))
+                        }
+                        Legend(color: .secondary.opacity(0.25), label: "Free", value: bytes(d.free - d.purgeable))
+                    }
+                    .font(.callout)
+                    if d.isLow {
+                        Label("The disk is more than 85% full. Estimate the cleanups below to see what can go.", systemImage: "exclamationmark.triangle")
+                            .font(.callout).foregroundStyle(Color.warning)
+                    }
+                }
+            } else {
+                Text("Could not read the startup disk.").foregroundStyle(.secondary)
+            }
+        } label: { Label("Storage", systemImage: "internaldrive") }
+        .task { await model.refreshSummary() }
+    }
+}
+
+private struct StorageBar: View {
+    let disk: DiskSpace
+
+    var body: some View {
+        GeometryReader { geo in
+            let total = CGFloat(max(disk.total, 1))
+            HStack(spacing: 0) {
+                Rectangle().fill(disk.isLow ? Color.warning : Color.clay)
+                    .frame(width: geo.size.width * CGFloat(disk.used) / total)
+                Rectangle().fill(Color.clay.opacity(0.35))
+                    .frame(width: geo.size.width * CGFloat(disk.purgeable) / total)
+                Rectangle().fill(Color.secondary.opacity(0.25))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 4))
+        }
+        .frame(height: 14)
+    }
+}
+
+private struct Legend: View {
+    let color: Color
+    let label: LocalizedStringKey
+    let value: String
+
+    var body: some View {
+        HStack(spacing: 5) {
+            RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 10, height: 10)
+            Text(label).foregroundStyle(.secondary)
+            Text(value).font(.mono(.callout))
         }
     }
 }

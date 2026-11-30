@@ -235,3 +235,10 @@
 "Stopped containers, unused networks, dangling images and build cache. Docker must be running." = "Containers parados, redes sem uso, imagens órfãs e cache de build. O Docker precisa estar rodando.";
 "This frees about %@ from %@. Run?" = "Isso libera cerca de %@ de %@. Rodar?";
 "Docker is not running. Start Docker Desktop or OrbStack, then estimate again." = "O Docker não está rodando. Abra o Docker Desktop ou o OrbStack e estime de novo.";
+"Storage" = "Armazenamento";
+"free of %@" = "livres de %@";
+"Used" = "Em uso";
+"Purgeable by macOS" = "Liberável pelo macOS";
+"Free" = "Livre";
+"The disk is more than 85% full. Estimate the cleanups below to see what can go." = "O disco está mais de 85% cheio. Estime as limpezas abaixo para ver o que pode sair.";
+"Could not read the startup disk." = "Não foi possível ler o disco de inicialização.";
