@@ -9,6 +9,8 @@ import GroundworkCore
     #expect(Int(h.cpuUsage) == 17)
     #expect(Int(h.memoryUsedPercent) == 76)
     #expect(h.memoryPressure == "warn")
+    #expect(h.memoryUsed == 13_216_169_984)
+    #expect(h.memoryTotal == 17_179_869_184)
     #expect(Int(h.diskUsedPercent ?? 0) == 92)
     #expect(h.model == "MacBook Air · Apple M4")
 }
@@ -41,4 +43,11 @@ import GroundworkCore
     #expect(scores == [80, 75])
     #expect(console.sessions.map(\.command) == [Mole.watchCommand])
     #expect(console.sessions[0].state == .exited(0))
+}
+
+@MainActor @Test func loadsOneHealthSnapshot() async throws {
+    let console = Console(runner: FakeRunner([Mole.statusCommand: .init(stdout: try fixture("mo-status.json"))]))
+    let health = try await Mole.loadStatus(console: console)
+    #expect(health.score == 80)
+    #expect(console.sessions.map(\.command) == [Mole.statusCommand])
 }

@@ -6,6 +6,8 @@ public struct SystemHealth: Equatable, Sendable {
     public let cpuUsage: Double
     public let memoryUsedPercent: Double
     public let memoryPressure: String
+    public let memoryUsed: Int64
+    public let memoryTotal: Int64
     public let diskUsed: Int64?
     public let diskTotal: Int64?
     public let diskUsedPercent: Double?
@@ -41,6 +43,12 @@ public enum Mole {
         Command("mo", ["analyze", "--json"] + (path.map { [$0] } ?? []))
     }
 
+    /// One snapshot, for the Overview card (the System tab streams with `watch`).
+    @MainActor
+    public static func loadStatus(console: Console) async throws -> SystemHealth {
+        try parseStatus(try await console.query(statusCommand))
+    }
+
     @MainActor
     public static func loadDiskMap(console: Console, path: String? = nil) async throws -> DiskMap {
         try parseAnalyze(try await console.query(analyze(path: path)))
@@ -68,6 +76,7 @@ public enum Mole {
         let root = s.disks.first { $0.mount == "/" } ?? s.disks.first
         return SystemHealth(score: s.health_score, message: s.health_score_msg, cpuUsage: s.cpu.usage,
                             memoryUsedPercent: s.memory.used_percent, memoryPressure: s.memory.pressure ?? "",
+                            memoryUsed: s.memory.used, memoryTotal: s.memory.total,
                             diskUsed: root?.used, diskTotal: root?.total, diskUsedPercent: root?.used_percent,
                             model: [s.hardware?.model, s.hardware?.cpu_model].compactMap { $0 }.joined(separator: " · "),
                             uptime: s.uptime ?? "")
@@ -88,7 +97,7 @@ public enum Mole {
     private struct Status: Decodable {
         struct Hardware: Decodable { let model: String?; let cpu_model: String? }
         struct CPU: Decodable { let usage: Double }
-        struct Memory: Decodable { let used_percent: Double; let pressure: String? }
+        struct Memory: Decodable { let used: Int64; let total: Int64; let used_percent: Double; let pressure: String? }
         struct Disk: Decodable { let mount: String; let used: Int64; let total: Int64; let used_percent: Double }
         let health_score: Int
         let health_score_msg: String

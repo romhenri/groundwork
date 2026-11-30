@@ -116,6 +116,24 @@ struct MissingTool: View {
     }
 }
 
+/// Mole's memory pressure in words: "normal", "warn", "critical".
+func pressureLabel(_ pressure: String) -> String {
+    switch pressure {
+    case "normal": String(localized: "normal pressure")
+    case "warn": String(localized: "under pressure")
+    case "critical": String(localized: "critical pressure")
+    default: pressure
+    }
+}
+
+func pressureColor(_ pressure: String) -> Color {
+    switch pressure {
+    case "warn": .warning
+    case "critical": .danger
+    default: .primary
+    }
+}
+
 /// Cards for the essentials; each opens its module.
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
@@ -125,15 +143,24 @@ struct OverviewView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 200), spacing: 12)], spacing: 12) {
+                // Row 1: Disk, Memory, Updates. Row 2: Mole score, Services, Keep awake.
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 3), spacing: 12) {
                     Card(title: "Free disk", symbol: "externaldrive",
                          value: model.disk.map { bytes($0.free) } ?? "…",
                          detail: model.disk.map { String(localized: "\(Int(($0.usedFraction * 100).rounded()))% used") } ?? "",
                          warn: model.disk?.isLow == true) { select(.cleanup) }
+                    Card(title: "Memory", symbol: "memorychip",
+                         value: model.health.map { "\(Int($0.memoryUsedPercent.rounded()))%" } ?? "…",
+                         detail: model.health.map { String(localized: "\(bytes($0.memoryUsed)) of \(bytes($0.memoryTotal)) · \(pressureLabel($0.memoryPressure))") } ?? "",
+                         warn: false, valueColor: model.health.map { pressureColor($0.memoryPressure) }) { select(.system) }
                     Card(title: "Updates", symbol: "shippingbox",
                          value: model.outdated.map(String.init) ?? "…",
                          detail: model.outdated.map { $0 == 0 ? String(localized: "All packages current") : String(localized: "Packages outdated") } ?? "",
                          warn: (model.outdated ?? 0) > 0) { select(.packages) }
+                    Card(title: "Mole score", symbol: "heart.text.square",
+                         value: model.health.map { String($0.score) } ?? "…",
+                         detail: model.health?.message ?? "", warn: false,
+                         valueColor: model.health.map { healthColor($0.score) }) { select(.system) }
                     Card(title: "Services", symbol: "network",
                          value: model.runningServices.map(String.init) ?? "…",
                          detail: String(localized: "Listening ports and brew services"), warn: false) { select(.services) }
@@ -158,6 +185,8 @@ private struct Card: View {
     let value: String
     let detail: String
     let warn: Bool
+    /// Overrides the warning color, e.g. the health score's green, yellow or red.
+    var valueColor: Color? = nil
     let open: () -> Void
 
     var body: some View {
@@ -165,7 +194,7 @@ private struct Card: View {
             VStack(alignment: .leading, spacing: 6) {
                 Label(title, systemImage: symbol).foregroundStyle(.secondary)
                 Text(value).font(.system(size: 28, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(warn ? Color.warning : Color.primary)
+                    .foregroundStyle(valueColor ?? (warn ? Color.warning : Color.primary))
                 Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)

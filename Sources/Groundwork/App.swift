@@ -56,6 +56,7 @@ final class AppModel {
     private(set) var outdated: Int?
     private(set) var listeners: [Listener]?
     private(set) var runningServices: Int?
+    private(set) var health: SystemHealth?
     private var refreshing = false
 
     init() {
@@ -111,6 +112,7 @@ final class AppModel {
         refreshing = true
         defer { refreshing = false }
         disk = DiskSpace.startup()
+        if isInstalled("mo") == true { health = try? await Mole.loadStatus(console: console) }
         listeners = try? await Ports.load(console: console)
         let services = (try? await Brew.loadServices(console: console)) ?? []
         runningServices = runningServiceCount(listeners: listeners ?? [], services: services)

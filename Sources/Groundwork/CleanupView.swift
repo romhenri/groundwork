@@ -261,7 +261,7 @@ struct HealthPanel: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("\(h.score)").font(.system(size: 34, weight: .semibold, design: .monospaced))
-                            .foregroundStyle(h.score >= 75 ? Color.success : h.score >= 50 ? Color.warning : Color.danger)
+                            .foregroundStyle(healthColor(h.score))
                         VStack(alignment: .leading) {
                             Text(h.message)
                             Text("\(h.model) · up \(h.uptime)").font(.caption).foregroundStyle(.secondary)
@@ -380,6 +380,9 @@ private struct DiskMapView: View {
 }
 
 func bytes(_ n: Int64) -> String { formatBytes(n) }
+
+/// Mole's health score: green from 75, yellow from 50, red below.
+func healthColor(_ score: Int) -> Color { score >= 75 ? .success : score >= 50 ? .warning : .danger }
 
 /// The real (non-preview) commands of every cleanup, to pick them out of the shared history.
 private let cleanupCommands = Set(MoleTask.all.compactMap { $0.action?.command.display } + CleanupTarget.all.map(\.command.display))
