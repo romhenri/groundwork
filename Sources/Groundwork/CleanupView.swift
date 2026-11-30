@@ -1,7 +1,7 @@
 import GroundworkCore
 import SwiftUI
 
-/// The disk: how full it is, cache cleanups, where the space went, and past cleanups. Mole's own commands live on the Mole page.
+/// The disk: how full it is, where the space went, and past cleanups. Mole's commands and the cache cleanups have their own pages.
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
 
@@ -9,8 +9,6 @@ struct CleanupView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 StorageSection()
-                EstimateList(title: "Targeted cleanups", symbol: "scope",
-                             entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
                 if model.isInstalled("mo") == true {
                     DiskMapView()
                 } else {
@@ -103,7 +101,8 @@ struct EstimateEntry: Identifiable {
     let detail: String
     /// What runs for real; shown so you know exactly what Groundwork will do.
     let command: Command
-    let estimate: @MainActor (Console) async throws -> Estimate
+    /// nil when there is nothing to measure beforehand (Mole's uninstall picker is its own preview).
+    let estimate: (@MainActor (Console) async throws -> Estimate)?
     /// nil when the real run happens in Terminal.
     let action: (Estimate) -> Action?
 
@@ -112,7 +111,7 @@ struct EstimateEntry: Identifiable {
         title = task.title
         detail = task.explanation
         command = task.action?.command ?? task.terminalCommand!
-        estimate = task.estimate
+        estimate = task.dryRun == nil ? nil : task.estimate
         action = { e in task.action?.confirming(e) }
     }
 
@@ -155,7 +154,7 @@ struct EstimateList: View {
                     Text("\(bytes(estimates.values.reduce(0) { $0 + $1.bytes })) can be freed")
                         .font(.mono(.callout)).foregroundStyle(Color.success)
                 }
-                Button("Estimate all") { Task { for e in entries { await estimate(e) } } }
+                Button("Estimate all") { Task { for e in entries where e.estimate != nil { await estimate(e) } } }
                     .controlSize(.small).disabled(!busy.isEmpty)
             }
         }
@@ -174,7 +173,9 @@ struct EstimateList: View {
                 }
                 Spacer()
                 if busy.contains(entry.id) { ProgressView().controlSize(.small) }
-                Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id))
+                if entry.estimate != nil {
+                    Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id))
+                }
                 runButton(entry)
             }
             CommandBox(command: entry.command)
@@ -207,10 +208,11 @@ struct EstimateList: View {
     }
 
     private func estimate(_ entry: EstimateEntry) async {
+        guard let measure = entry.estimate else { return }
         busy.insert(entry.id)
         defer { busy.remove(entry.id) }
         do {
-            estimates[entry.id] = try await entry.estimate(model.console)
+            estimates[entry.id] = try await measure(model.console)
             errors[entry.id] = nil
         } catch is CancellationError {
         } catch {

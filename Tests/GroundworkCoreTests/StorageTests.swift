@@ -74,3 +74,27 @@ private func tempHistory() -> URL { FileManager.default.temporaryDirectory.appen
     #expect(formatBytes(274_900_000, locale: Locale(identifier: "en")) == "274.9 MB")
     #expect(formatBytes(274_900_000, locale: Locale(identifier: "pt-BR")) == "274,9 MB")
 }
+
+@MainActor @Test func slimEstimatesIntelCodeAndRunsInTerminal() async throws {
+    let dryRun = """
+    ○ DRY RUN MODE, No apps will be changed
+
+      Google Chrome            586.4MB
+      iTerm                     90.3MB
+      Telegram                   552KB
+
+    3 apps, 677.3MB of Intel code
+    """
+    let console = Console(runner: FakeRunner([Command("mo", "slim", "--dry-run"): .init(stdout: dryRun)]))
+    let e = try await MoleTask.slim.estimate(console)
+    #expect(e.bytes == 677_300_000)
+    #expect(e.items == ["Google Chrome · 586.4MB", "iTerm · 90.3MB", "Telegram · 552KB"])
+    #expect(MoleTask.slim.action == nil)
+    #expect(MoleTask.slim.terminalCommand == Command("mo", "slim"))
+}
+
+@Test func uninstallHasNoEstimateOnlyTerminal() {
+    #expect(MoleTask.uninstall.dryRun == nil)
+    #expect(MoleTask.uninstall.terminalCommand == Command("mo", "uninstall"))
+    #expect(MoleTask.all.map(\.id) == ["clean", "purge", "installer", "slim", "uninstall"])
+}

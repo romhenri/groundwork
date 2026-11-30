@@ -57,3 +57,16 @@ private struct MoleHeader: View {
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
     }
 }
+
+/// Cache cleanups with each tool's own command, only for the tools that are installed.
+struct CachesView: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        ScrollView {
+            EstimateList(title: "Targeted cleanups", symbol: "scope",
+                         entries: CleanupTarget.available(runner: model.console.runner).map(EstimateEntry.init))
+                .padding(16)
+        }
+    }
+}

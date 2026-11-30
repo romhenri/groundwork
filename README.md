@@ -34,7 +34,7 @@ Optional tools light up more of the app when they are installed. Groundwork dete
 
 ## Usage example
 
-The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Local Services, Cleanup) and **CLI tools** (Packages, Mole). Switch pages with it or with ⌘1 to ⌘6 in that order, and refresh a list with ⌘R.
+The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Local Services, Cleanup) and **CLI tools** (Packages, Mole, Targeted cleanups). Switch pages with it or with ⌘1 to ⌘7 in that order, and refresh a list with ⌘R.
 
 ### Overview
 
@@ -54,14 +54,13 @@ Mole's health score with live CPU, memory and disk gauges, streamed from `mo sta
 
 ### Cleanup
 
-![Cleanup: storage summary, targeted cache cleanups with Estimate and Run buttons, and the disk map](docs/cleanup.png)
+![Cleanup: storage summary and the disk map](docs/cleanup.png)
 
 Everything about the disk:
 
 1. **Storage.** Free, used and total space on the startup disk, and how much macOS can purge by itself. It turns yellow above 85% used.
-2. **Targeted cleanups.** One cache at a time, with each tool's own command: Homebrew downloads (`brew cleanup --prune=all`), npm, pip, uv, pnpm, Yarn and Docker. **Estimate** measures what would be freed, **Run…** confirms with that estimate, and **Estimate all** adds up the whole section.
-3. **Disk map.** `mo analyze` for the whole Mac (about 30 s), then click a folder to drill into it.
-4. **Recent cleanups**, from the history.
+2. **Disk map.** `mo analyze` for the whole Mac (about 30 s), then click a folder to drill into it.
+3. **Recent cleanups**, from the history.
 
 ### Packages
 
@@ -73,7 +72,23 @@ One table for Homebrew formulae and casks, global npm packages and pipx apps. Fi
 
 ![Mole page: Mole's banner, version and links, then its commands with Estimate and Run buttons](docs/mole.png)
 
-A page for [Mole](https://github.com/tw93/Mole) itself: its banner, version and links, then one card per command. Caches and logs (`mo clean`), project build artifacts (`mo purge --yes`) and installer files (`mo installer`). **Estimate** runs the dry-run and shows how many GB would be freed, with the full item list, and **Run…** confirms with that same estimate, without running the dry-run twice. Mole picks installers interactively, so that one opens in Terminal.
+A page for [Mole](https://github.com/tw93/Mole) itself: its banner, version and links, then one card per cleaning command:
+
+| Command | Frees | How it runs |
+|---|---|---|
+| `mo clean` | Caches, logs and leftovers of removed apps | Estimate, then Run |
+| `mo purge --yes` | Project build artifacts (`node_modules`, `.venv`, `.next`…) | Estimate, then Run |
+| `mo installer` | `.dmg`, `.pkg` and other installers | Estimate, then Open in Terminal |
+| `mo slim` | The Intel half of universal apps | Estimate, then Open in Terminal |
+| `mo uninstall` | Apps you no longer use, with their support files | Open in Terminal |
+
+**Estimate** runs the dry-run and shows how many GB would be freed, with the full item list. **Run…** confirms with that same estimate, without running the dry-run twice. Mole only lets you pick installers, apps to slim and apps to uninstall in a real terminal, so those open Terminal with the command.
+
+### Targeted cleanups
+
+![Targeted cleanups: one cache per row with its own command, Estimate and Run](docs/caches.png)
+
+One cache at a time, each with its own tool's command, shown only when that tool is installed: Homebrew downloads (`brew cleanup --prune=all`), npm (`npm cache clean --force`), pip (`pip3 cache purge`), uv (`uv cache clean`), pnpm (`pnpm store prune`), Yarn (`yarn cache clean`) and Docker (`docker system prune -f`). **Estimate** measures the folder or runs the tool's dry-run, **Run…** confirms with that estimate, and **Estimate all** adds up the page.
 
 ### Menu bar
 

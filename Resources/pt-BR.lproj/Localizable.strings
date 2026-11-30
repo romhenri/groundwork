@@ -258,3 +258,7 @@
 "Deep clean and optimize your Mac." = "Limpeza profunda e otimização do seu Mac.";
 "GPL-3.0. Groundwork runs your installed `mo` as a separate process; it never bundles Mole." = "GPL-3.0. O Groundwork roda o `mo` que você instalou como um processo separado; ele nunca embute o Mole.";
 "The disk map uses Mole (`mo analyze`). Install Mole from the Mole page to see it." = "O mapa do disco usa o Mole (`mo analyze`). Instale o Mole pela página do Mole para ver.";
+"Intel code in universal apps" = "Código Intel em apps universais";
+"Removes the Intel half of apps that ship for both chips. Originals go to the Trash and app updates bring it back. Mole asks which apps, so it runs in Terminal." = "Remove a parte Intel de apps que vêm para os dois chips. Os originais vão para o Lixo e as atualizações trazem de volta. O Mole pergunta quais apps, então roda no Terminal.";
+"Apps you no longer use" = "Apps que você não usa mais";
+"Removes apps together with their caches, preferences and support files. Mole lists your apps with size and last use, and you pick which go, so it runs in Terminal." = "Remove apps junto com caches, preferências e arquivos de suporte. O Mole lista seus apps com tamanho e último uso, e você escolhe quais saem, então roda no Terminal.";

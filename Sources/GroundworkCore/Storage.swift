@@ -30,7 +30,8 @@ public struct MoleTask: Identifiable, Sendable {
     public let id: String
     public let title: String
     public let explanation: String
-    public let dryRun: Command
+    /// nil when Mole has no non-interactive dry-run (its picker is the preview), so there is nothing to estimate.
+    public let dryRun: Command?
     /// nil when Mole can only do it interactively; then `terminalCommand` is offered instead.
     public let action: Action?
     public let terminalCommand: Command?
@@ -38,6 +39,7 @@ public struct MoleTask: Identifiable, Sendable {
 
     @MainActor
     public func estimate(_ console: Console) async throws -> Estimate {
+        guard let dryRun else { return Estimate(bytes: 0, items: [], message: "") }
         let out = try await console.run(dryRun)
         guard let code = out.exitCode else { throw CancellationError() }
         guard code == 0 else { throw CLIError.failed(String(localized: "`\(dryRun.display)` exited with code \(String(code))")) }
@@ -71,7 +73,27 @@ public struct MoleTask: Identifiable, Sendable {
         return Estimate(bytes: total(#"free ([0-9.]+[KMGT]?B)"#, text), items: summary.map { [$0] } ?? [], message: summary ?? "")
     }
 
-    public static let all = [clean, purge, installer]
+    public static let slim = MoleTask(
+        id: "slim", title: String(localized: "Intel code in universal apps"),
+        explanation: String(localized: "Removes the Intel half of apps that ship for both chips. Originals go to the Trash and app updates bring it back. Mole asks which apps, so it runs in Terminal."),
+        dryRun: Command("mo", "slim", "--dry-run"), action: nil, terminalCommand: Command("mo", "slim")
+    ) { text in
+        // "  Google Chrome            586.4MB" lines, then "3 apps, 677.3MB of Intel code".
+        let items = text.split(separator: "\n").compactMap { line -> String? in
+            guard line.hasPrefix("  "), let m = firstMatch(#"^\s+(.+?)\s{2,}([0-9.]+[KMGT]?B)$"#, in: String(line)) else { return nil }
+            return "\(m[0]) · \(m[1])"
+        }
+        let summary = text.split(separator: "\n").first { $0.contains("of Intel code") }.map(String.init)
+        return Estimate(bytes: total(#", ([0-9.]+[KMGT]?B) of Intel code"#, text), items: items, message: summary ?? "")
+    }
+
+    public static let uninstall = MoleTask(
+        id: "uninstall", title: String(localized: "Apps you no longer use"),
+        explanation: String(localized: "Removes apps together with their caches, preferences and support files. Mole lists your apps with size and last use, and you pick which go, so it runs in Terminal."),
+        dryRun: nil, action: nil, terminalCommand: Command("mo", "uninstall")
+    ) { _ in Estimate(bytes: 0, items: [], message: "") }
+
+    public static let all = [clean, purge, installer, slim, uninstall]
 
     private static func total(_ pattern: String, _ text: String) -> Int64 {
         firstMatch(pattern, in: text).map { parseSize($0[0]) } ?? 0
