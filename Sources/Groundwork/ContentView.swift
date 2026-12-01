@@ -271,7 +271,7 @@ struct MemoryByProgram: View {
             HStack {
                 Label("Memory by program", systemImage: "memorychip")
                 Spacer()
-                if loading { ProgressView().controlSize(.small) }
+                ProgressView().controlSize(.small).opacity(loading ? 1 : 0)
                 Button { Task { await load() } } label: { Image(systemName: "arrow.clockwise") }
                     .buttonStyle(.borderless).help("Refresh").disabled(loading)
             }

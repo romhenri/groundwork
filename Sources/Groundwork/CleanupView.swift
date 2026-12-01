@@ -175,7 +175,7 @@ struct EstimateList: View {
                     Text(entry.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer()
-                if busy.contains(entry.id) { ProgressView().controlSize(.small) }
+                ProgressView().controlSize(.small).opacity(busy.contains(entry.id) ? 1 : 0) // fixed space: buttons never shift
                 if entry.estimate != nil {
                     Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id))
                 }
@@ -302,7 +302,7 @@ private struct DiskMapView: View {
                     Text(trail.last.map { $0.path == "/" ? String(localized: "Whole Mac") : $0.path } ?? String(localized: "Where did my space go?"))
                         .font(.mono(.callout)).lineLimit(1).truncationMode(.head)
                     Spacer()
-                    if loading { ProgressView().controlSize(.small) }
+                    ProgressView().controlSize(.small).opacity(loading ? 1 : 0)
                     Button(trail.isEmpty ? "Analyze disk" : "Rescan") { Task { await scan(trail.last?.path, replace: true) } }
                         .disabled(loading)
                 }
