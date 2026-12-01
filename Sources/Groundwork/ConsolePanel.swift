@@ -16,16 +16,16 @@ struct ConsolePanel: View {
                     Label("Console", systemImage: open ? "chevron.down" : "chevron.up")
                 }
                 .buttonStyle(.borderless)
-                if console.isRunning { ProgressView().controlSize(.mini) }
+                // Always laid out, only shown while running, so the header never shifts.
+                ProgressView().controlSize(.mini).opacity(console.isRunning ? 1 : 0)
                 Spacer()
                 Picker("", selection: $showHistory) {
                     Text("Output").tag(false)
                     Text("History").tag(true)
                 }
                 .pickerStyle(.segmented).fixedSize().labelsHidden()
-                if console.isRunning {
-                    Button("Cancel", role: .cancel) { console.cancelAll() }.buttonStyle(.borderless)
-                }
+                Button("Cancel", role: .cancel) { console.cancelAll() }.buttonStyle(.borderless)
+                    .opacity(console.isRunning ? 1 : 0).disabled(!console.isRunning)
                 Button("Clear") { console.clear() }.buttonStyle(.borderless).disabled(console.sessions.isEmpty)
             }
             .font(.callout)
