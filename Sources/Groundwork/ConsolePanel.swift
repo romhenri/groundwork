@@ -16,16 +16,19 @@ struct ConsolePanel: View {
                     Label("Console", systemImage: open ? "chevron.down" : "chevron.up")
                 }
                 .buttonStyle(.borderless)
-                // Always laid out, only shown while running, so the header never shifts.
-                ProgressView().controlSize(.mini).opacity(console.isRunning ? 1 : 0)
+                // Spinner and Cancel sit together and are always laid out, only shown while running,
+                // so the header never shifts.
+                Group {
+                    ProgressView().controlSize(.mini)
+                    Button("Cancel", role: .cancel) { console.cancelAll() }.buttonStyle(.borderless)
+                }
+                .opacity(console.isRunning ? 1 : 0).disabled(!console.isRunning)
                 Spacer()
                 Picker("", selection: $showHistory) {
                     Text("Output").tag(false)
                     Text("History").tag(true)
                 }
                 .pickerStyle(.segmented).fixedSize().labelsHidden()
-                Button("Cancel", role: .cancel) { console.cancelAll() }.buttonStyle(.borderless)
-                    .opacity(console.isRunning ? 1 : 0).disabled(!console.isRunning)
                 Button("Clear") { console.clear() }.buttonStyle(.borderless).disabled(console.sessions.isEmpty)
             }
             .font(.callout)
