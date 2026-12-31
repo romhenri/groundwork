@@ -56,6 +56,8 @@ final class AppModel {
     private(set) var outdated: Int?
     private(set) var listeners: [Listener]?
     private(set) var runningServices: Int?
+    /// How many of the listening processes are the person's own apps, run from a project folder.
+    private(set) var localServices: Int?
     private(set) var health: SystemHealth?
     private var refreshing = false
     private var refreshAgain = false
@@ -125,6 +127,7 @@ final class AppModel {
         listeners = try? await Ports.load(console: console)
         let services = (try? await Brew.loadServices(console: console)) ?? []
         runningServices = runningServiceCount(listeners: listeners ?? [], services: services)
+        localServices = try? await Ports.localServices(among: listeners ?? [], services: services, console: console).count
         if let all = try? await Packages.loadAll(console: console, npm: isInstalled("npm") == true, pipx: false) {
             outdated = all.packages.filter(\.isOutdated).count
         }

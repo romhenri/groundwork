@@ -63,6 +63,44 @@ public enum Ports {
         return order.compactMap { found[$0] }.sorted { ($0.port, $0.pid) < ($1.port, $1.pid) }
     }
 
+    public static func foldersCommand(pids: [Int32]) -> Command {
+        Command("lsof", "-a", "-d", "cwd", "-p", pids.map(String.init).joined(separator: ","), "-F", "pn")
+    }
+
+    /// PIDs of the person's own apps (a front end, a back end...): processes started from a project folder.
+    /// brew services are left out, whatever folder they run in.
+    @MainActor
+    public static func localServices(among listeners: [Listener], services: [BrewService], home: String = NSHomeDirectory(),
+                                     console: Console) async throws -> Set<Int32> {
+        let pids = Set(listeners.map(\.pid)).subtracting(services.compactMap(\.pid)).sorted()
+        guard !pids.isEmpty else { return [] }
+        // lsof exits 1 when any PID is gone or unreadable, and still reports the others.
+        let out = try await console.run(foldersCommand(pids: pids), quiet: true)
+        guard out.exitCode != nil else { throw CancellationError() }
+        return Set(parseFolders(out.stdout).filter { isProjectFolder($0.value, home: home) }.keys)
+    }
+
+    /// Fields: p<pid>, f<fd>, n<working directory>.
+    static func parseFolders(_ text: String) -> [Int32: String] {
+        var pid: Int32 = 0
+        var folders: [Int32: String] = [:]
+        for line in text.split(separator: "\n") {
+            switch line.first {
+            case "p": pid = Int32(line.dropFirst()) ?? 0
+            case "n": folders[pid] = String(line.dropFirst())
+            default: continue
+            }
+        }
+        return folders
+    }
+
+    /// Below the home folder, but not in ~/Library or a hidden folder, where installed apps and tools keep their data.
+    /// System daemons and apps opened from Finder run in "/".
+    static func isProjectFolder(_ path: String, home: String) -> Bool {
+        guard path.hasPrefix(home + "/"), let top = path.dropFirst(home.count + 1).split(separator: "/").first else { return false }
+        return top != "Library" && !top.hasPrefix(".")
+    }
+
     /// Destructive: `kill <pid>` (SIGTERM, so the process can shut down cleanly).
     public static func stop(_ l: Listener) -> Action {
         let who = String(localized: "\(l.process) (PID \(String(l.pid)))")

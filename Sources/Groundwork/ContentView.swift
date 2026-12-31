@@ -147,6 +147,15 @@ func pressureColor(_ pressure: String) -> Color {
     }
 }
 
+/// "2 local services - Listening ports": the person's own apps, apart from everything else that listens.
+func servicesDetail(local: Int?) -> String {
+    switch local {
+    case nil: String(localized: "Listening ports")
+    case 1?: String(localized: "1 local service - Listening ports")
+    case let n?: String(localized: "\(n) local services - Listening ports")
+    }
+}
+
 /// Cards for the essentials; each opens its module.
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
@@ -176,7 +185,7 @@ struct OverviewView: View {
                          valueColor: model.health.map { healthColor($0.score) }) { select(.system) }
                     Card(title: "Services", symbol: "network",
                          value: model.runningServices.map(String.init) ?? "…",
-                         detail: String(localized: "Listening ports and brew services"), warn: false) { select(.services) }
+                         detail: servicesDetail(local: model.localServices), warn: false) { select(.services) }
                     Card(title: "Keep awake", symbol: "cup.and.saucer",
                          value: model.keepAwake.state == .off ? String(localized: "Off") : String(localized: "On"),
                          detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false) {

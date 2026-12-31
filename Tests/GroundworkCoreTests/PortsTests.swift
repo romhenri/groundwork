@@ -37,3 +37,32 @@ import GroundworkCore
     #expect(runner.executed == [Command("kill", "12")])
     #expect(flow.phase == .finished("node (PID 12) stopped."))
 }
+
+@MainActor @Test func localServicesAreProcessesRunFromAProjectFolder() async throws {
+    func listener(_ port: Int, _ pid: Int32) -> Listener {
+        Listener(port: port, process: "p\(pid)", pid: pid, user: "dev", addresses: ["*"])
+    }
+    // 12 is a front end on two ports, 13 a back end, 14 a system daemon, 15 and 16 installed apps,
+    // 17 another user's folder, 18 sits in the home folder itself, 97 a brew service, 19 is gone by the time lsof looks.
+    let listeners = [listener(3000, 12), listener(3001, 12), listener(8080, 13), listener(5000, 14), listener(6000, 15),
+                     listener(6001, 16), listener(6002, 17), listener(6003, 18), listener(5432, 97), listener(6004, 19)]
+    let folders = """
+    p12\nfcwd\nn/Users/dev/Dev/shop/front
+    p13\nfcwd\nn/Users/dev/Dev/shop/back
+    p14\nfcwd\nn/
+    p15\nfcwd\nn/Users/dev/Library/Containers/com.docker.docker/Data
+    p16\nfcwd\nn/Users/dev/.ollama
+    p17\nfcwd\nn/Users/developer/site
+    p18\nfcwd\nn/Users/dev
+    """
+    let runner = FakeRunner([Ports.foldersCommand(pids: [12, 13, 14, 15, 16, 17, 18, 19]): .init(stdout: folders, exitCode: 1)])
+    let local = try await Ports.localServices(among: listeners, services: [BrewService(name: "postgresql@17", status: .started, pid: 97)],
+                                              home: "/Users/dev", console: Console(runner: runner))
+    #expect(local == [12, 13])
+}
+
+@MainActor @Test func noListenersMeansNoLocalServicesAndNoCommand() async throws {
+    let runner = FakeRunner()
+    #expect(try await Ports.localServices(among: [], services: [], home: "/Users/dev", console: Console(runner: runner)).isEmpty)
+    #expect(runner.executed.isEmpty)
+}

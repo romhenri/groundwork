@@ -150,7 +150,9 @@
 "%lld%% used" = "%lld%% em uso";
 "Updates" = "Atualizações";
 "All packages current" = "Todos os pacotes em dia";
-"Listening ports and brew services" = "Portas em uso e serviços do brew";
+"Listening ports" = "Portas em uso";
+"1 local service - Listening ports" = "1 serviço local - Portas em uso";
+"%lld local services - Listening ports" = "%lld serviços locais - Portas em uso";
 "Keep awake" = "Manter acordado";
 "Off" = "Desligado";
 "On" = "Ligado";
