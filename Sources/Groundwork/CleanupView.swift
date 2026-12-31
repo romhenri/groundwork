@@ -137,7 +137,7 @@ struct EstimateList: View {
     @State private var estimates: [String: Estimate] = [:]
     @State private var errors: [String: String] = [:]
     @State private var busy: Set<String> = []
-    @State private var ran: String?
+    @State private var ran: Set<String> = []
 
     var body: some View {
         GroupBox {
@@ -159,11 +159,14 @@ struct EstimateList: View {
                 }
                 Button("Estimate all") { Task { for e in entries where e.estimate != nil { await estimate(e) } } }
                     .controlSize(.small).disabled(!busy.isEmpty)
+                Button("Clear all…") { Task { await clearAll() } }
+                    .controlSize(.small).disabled(!busy.isEmpty || !entries.contains(where: runsHere))
+                    .help("Estimates what is missing, then asks once before running every cleanup that doesn't need Terminal")
             }
         }
         // A finished run makes its estimate stale.
         .onChange(of: model.flow == nil) { _, closed in
-            if closed, let id = ran { estimates[id] = nil; ran = nil }
+            if closed { for id in ran { estimates[id] = nil }; ran = [] }
         }
     }
 
@@ -202,12 +205,30 @@ struct EstimateList: View {
     @ViewBuilder private func runButton(_ entry: EstimateEntry) -> some View {
         let e = estimates[entry.id]
         if let e, let action = entry.action(e) {
-            Button("Run…") { ran = entry.id; model.perform(action) }.disabled(e.isEmpty)
-        } else if entry.action(Estimate(bytes: 0, items: [], message: "")) == nil {
+            Button("Run…") { ran = [entry.id]; model.perform(action) }.disabled(e.isEmpty)
+        } else if !runsHere(entry) {
             Button("Open in Terminal") { model.perform(openInTerminal(entry.command)) }
         } else {
             Button("Run…") {}.disabled(true).help("Estimate first to see what will be removed")
         }
+    }
+
+    /// False for cleanups that only run in Terminal, where Mole asks what to remove.
+    private func runsHere(_ entry: EstimateEntry) -> Bool {
+        entry.action(Estimate(bytes: 0, items: [], message: "")) != nil
+    }
+
+    /// Estimates whatever isn't estimated yet, then opens one confirmation for everything found.
+    private func clearAll() async {
+        let runnable = entries.filter(runsHere)
+        for entry in runnable where estimates[entry.id] == nil { await estimate(entry) }
+        let cleanups = runnable.compactMap { entry in
+            estimates[entry.id].flatMap { e in entry.action(e).map { (action: $0, estimate: e) } }
+        }
+        // Another sheet may have opened while estimating.
+        guard model.flow == nil, let batch = Action.batch(title: String(localized: "Clear all"), cleanups) else { return }
+        ran = Set(runnable.map(\.id))
+        model.perform(batch)
     }
 
     private func estimate(_ entry: EstimateEntry) async {

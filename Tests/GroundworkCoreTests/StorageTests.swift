@@ -98,3 +98,64 @@ private func tempHistory() -> URL { FileManager.default.temporaryDirectory.appen
     #expect(MoleTask.uninstall.terminalCommand == Command("mo", "uninstall"))
     #expect(MoleTask.all.map(\.id) == ["clean", "purge", "installer", "slim", "uninstall"])
 }
+
+private func cleanup(_ id: String, bytes: Int64, items: [String]) -> (action: Action, estimate: Estimate) {
+    let estimate = Estimate(bytes: bytes, items: items, message: "")
+    return (CleanupTarget.all.first { $0.id == id }!.action(estimate), estimate)
+}
+
+@MainActor @Test func clearAllConfirmsOnceThenRunsEveryCleanup() async throws {
+    let npm = Command("npm", "cache", "clean", "--force"), uv = Command("uv", "cache", "clean")
+    let runner = FakeRunner([npm: .init(), uv: .init()])
+    let history = History(file: tempHistory())
+    let batch = try #require(Action.batch(title: "Clear all", [
+        cleanup("npm", bytes: 1_000_000_000, items: ["/npm"]),
+        cleanup("pip", bytes: 0, items: []), // nothing to clean: left out
+        cleanup("uv", bytes: 2_000_000_000, items: ["/uv"]),
+    ]))
+    #expect(batch.commands == [npm, uv])
+    let flow = ActionFlow(batch, console: Console(runner: runner), history: history)
+    await flow.start()
+    guard case .confirm(let preview) = flow.phase else { Issue.record("expected a confirmation"); return }
+    #expect(preview.items.count == 2)
+    #expect(preview.message.contains(formatBytes(3_000_000_000)))
+    #expect(runner.executed.isEmpty)
+    await flow.confirm()
+    #expect(runner.executed == [npm, uv])
+    #expect(history.records.map(\.command) == [npm.display, uv.display])
+    guard case .finished = flow.phase else { Issue.record("expected finished"); return }
+}
+
+@MainActor @Test func clearAllKeepsGoingAfterAFailureAndReportsIt() async throws {
+    let docker = Command("docker", "system", "prune", "-f"), uv = Command("uv", "cache", "clean")
+    let runner = FakeRunner([docker: .init(exitCode: 1), uv: .init()])
+    let batch = try #require(Action.batch(title: "Clear all", [
+        cleanup("docker", bytes: 1, items: ["Images: 1B"]), cleanup("uv", bytes: 1, items: ["/uv"]),
+    ]))
+    let flow = ActionFlow(batch, console: Console(runner: runner), history: History(file: tempHistory()))
+    await flow.start()
+    await flow.confirm()
+    #expect(runner.executed == [docker, uv])
+    guard case .failed(let message) = flow.phase else { Issue.record("expected failed"); return }
+    #expect(message.contains(docker.display))
+}
+
+@MainActor @Test func stoppingClearAllSkipsTheRest() async throws {
+    let npm = Command("npm", "cache", "clean", "--force"), uv = Command("uv", "cache", "clean")
+    let runner = FakeRunner([npm: .init(hangs: true), uv: .init()])
+    let batch = try #require(Action.batch(title: "Clear all", [
+        cleanup("npm", bytes: 1, items: ["/npm"]), cleanup("uv", bytes: 1, items: ["/uv"]),
+    ]))
+    let flow = ActionFlow(batch, console: Console(runner: runner), history: History(file: tempHistory()))
+    await flow.start()
+    let run = Task { await flow.confirm() }
+    while runner.executed.isEmpty { await Task.yield() }
+    run.cancel()
+    await run.value
+    #expect(flow.phase == .cancelled)
+    #expect(runner.executed == [npm])
+}
+
+@Test func clearAllWithNothingToCleanIsNil() {
+    #expect(Action.batch(title: "Clear all", [cleanup("npm", bytes: 0, items: [])]) == nil)
+}

@@ -208,6 +208,12 @@
 "None of the supported tools are installed." = "Nenhuma das ferramentas suportadas está instalada.";
 "%@ can be freed" = "%@ podem ser liberados";
 "Estimate all" = "Estimar tudo";
+"Clear all…" = "Limpar tudo…";
+"Clear all" = "Limpar tudo";
+"Estimates what is missing, then asks once before running every cleanup that doesn't need Terminal" = "Estima o que falta e pergunta uma vez antes de rodar todas as limpezas que não precisam do Terminal";
+"This runs %@ cleanups and frees about %@. Run?" = "Isso roda %@ limpezas e libera cerca de %@. Rodar?";
+"%@ cleanups finished in %@." = "%@ limpezas concluídas em %@.";
+"%@ of %@ cleanups failed; the others finished." = "%@ de %@ limpezas falharam; as outras terminaram.";
 "Estimate" = "Estimar";
 "Run…" = "Rodar…";
 "Open in Terminal" = "Abrir no Terminal";

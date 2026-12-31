@@ -29,6 +29,8 @@ public struct Action: Sendable {
     /// Present exactly when the action deletes something; it then always previews and confirms.
     public let preview: PreviewStep?
     public let summarize: @Sendable (Collected, TimeInterval) -> String
+    /// For a batch (see `Action.batch`): what runs, in order, after one confirmation. Empty for a single command.
+    public private(set) var steps: [Action] = []
 
     public init(title: String, command: Command, preview: PreviewStep? = nil,
                 summarize: @escaping @Sendable (Collected, TimeInterval) -> String) {
@@ -39,6 +41,26 @@ public struct Action: Sendable {
     }
 
     public var isDestructive: Bool { preview != nil }
+    /// Everything that runs for real.
+    public var commands: [Command] { steps.isEmpty ? [command] : steps.map(\.command) }
+
+    /// Several cleanups behind one confirmation that lists what all of them remove.
+    /// Leaves out those with nothing to clean; nil when none is left.
+    public static func batch(title: String, _ cleanups: [(action: Action, estimate: Estimate)]) -> Action? {
+        let cleanups = cleanups.filter { !$0.estimate.isEmpty }
+        guard let first = cleanups.first else { return nil }
+        let items = cleanups.flatMap { c in
+            // The preview needs items; a cleanup that only knows its size still gets a line.
+            c.estimate.items.isEmpty ? ["\(c.action.title): \(formatBytes(c.estimate.bytes))"] : c.estimate.items.map { "\(c.action.title): \($0)" }
+        }
+        let total = formatBytes(cleanups.reduce(0) { $0 + $1.estimate.bytes })
+        let message = String(localized: "This runs \(String(cleanups.count)) cleanups and frees about \(total). Run?")
+        var batch = Action(title: title, command: first.action.command,
+                           preview: PreviewStep(command: nil) { _ in Preview(items: items, message: message) },
+                           summarize: { _, d in String(localized: "\(String(cleanups.count)) cleanups finished in \(formatDuration(d)).") })
+        batch.steps = cleanups.map(\.action)
+        return batch
+    }
 }
 
 /// The one path every action takes: show command, preview + confirm if destructive, run, summarize, record.
@@ -95,6 +117,7 @@ public final class ActionFlow: Identifiable {
 
     private func execute() async {
         phase = .running
+        guard action.steps.isEmpty else { return await executeSteps() }
         let started = Date()
         guard let out = await runOrFail(action.command) else { return }
         let summary = action.summarize(out, Date().timeIntervalSince(started))
@@ -102,21 +125,45 @@ public final class ActionFlow: Identifiable {
         record(action.command, started: started, out: out, summary: summary)
     }
 
-    private func record(_ command: Command, started: Date, out: Collected, summary: String) {
-        history.append(RunRecord(title: action.title, command: command.display, started: started,
+    /// Runs a batch in order, each step with its own history record. A failed step doesn't hold back the rest
+    /// (Docker may simply be off); cancelling stops the whole batch.
+    private func executeSteps() async {
+        let batchStarted = Date()
+        var failures: [String] = []
+        for step in action.steps {
+            phase = .running
+            if Task.isCancelled { phase = .cancelled; return }
+            let started = Date()
+            if let out = await runOrFail(step.command, title: step.title) {
+                record(step.command, title: step.title, started: started, out: out,
+                       summary: step.summarize(out, Date().timeIntervalSince(started)))
+            } else if case .failed(let message) = phase {
+                failures.append(message)
+            } else {
+                return // cancelled
+            }
+        }
+        phase = failures.isEmpty
+            ? .finished(action.summarize(Collected(exitCode: 0), Date().timeIntervalSince(batchStarted)))
+            : .failed(([String(localized: "\(String(failures.count)) of \(String(action.steps.count)) cleanups failed; the others finished.")] + failures)
+                .joined(separator: "\n"))
+    }
+
+    private func record(_ command: Command, title: String? = nil, started: Date, out: Collected, summary: String) {
+        history.append(RunRecord(title: title ?? action.title, command: command.display, started: started,
                                  duration: Date().timeIntervalSince(started), exitCode: out.exitCode, summary: summary,
                                  output: out.stdout + out.stderr))
     }
 
     /// Runs through the Console. Moves to `.failed` / `.cancelled` and returns nil unless it exited 0.
-    private func runOrFail(_ command: Command) async -> Collected? {
+    private func runOrFail(_ command: Command, title: String? = nil) async -> Collected? {
         let started = Date()
         do {
             let out = try await console.run(command)
             guard let code = out.exitCode else { phase = .cancelled; return nil }
             if code == 0 { return out }
             phase = .failed(String(localized: "`\(command.display)` exited with code \(String(code)). See output in Console."))
-            record(command, started: started, out: out, summary: String(localized: "Exited with code \(String(code))."))
+            record(command, title: title, started: started, out: out, summary: String(localized: "Exited with code \(String(code))."))
         } catch CLIError.notFound(let name) {
             phase = .failed(String(localized: "\(name) is not installed."))
         } catch {
