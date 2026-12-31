@@ -55,6 +55,7 @@ struct ContentView: View {
                 ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
+        .groupBoxStyle(AlignedGroupBoxStyle())
         .onAppear { NSApplication.shared.setActivationPolicy(.regular) }
         .onDisappear { NSApplication.shared.setActivationPolicy(.accessory) }
         .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in

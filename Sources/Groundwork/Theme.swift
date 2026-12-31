@@ -31,6 +31,21 @@ extension Font {
     static func mono(_ style: Font.TextStyle = .body) -> Font { .system(style, design: .monospaced).monospacedDigit() }
 }
 
+/// A titled card whose header and rows share the same left and right edges. The native group box insets its rows
+/// but not its header, so buttons in the two never line up.
+struct AlignedGroupBoxStyle: GroupBoxStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            configuration.label.padding(.horizontal, 12)
+            // Stacked first: the modifiers would otherwise give each row a card of its own.
+            VStack(alignment: .leading, spacing: 8) { configuration.content }
+                .padding(12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
+        }
+    }
+}
+
 // App icon: layered clay strata with a `>_<` face rising from the top layer. No mole, so it never
 // reads as an official Mole product. bundle.sh renders it via `Groundwork --render-icon out.png`.
 private let size: CGFloat = 1024

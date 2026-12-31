@@ -156,7 +156,7 @@ struct EstimateList: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
-            HStack {
+            HStack(spacing: 8) {
                 Label(title, systemImage: symbol)
                 Spacer()
                 if !estimates.isEmpty {
@@ -164,9 +164,9 @@ struct EstimateList: View {
                         .font(.mono(.callout)).foregroundStyle(Color.success)
                 }
                 Button("Estimate all") { Task { for e in entries where e.estimate != nil { await estimate(e) } } }
-                    .controlSize(.small).disabled(!busy.isEmpty)
+                    .disabled(!busy.isEmpty)
                 Button("Clear all…") { Task { await clearAll() } }
-                    .controlSize(.small).disabled(!busy.isEmpty || isRunningAny || !entries.contains(where: runsHere))
+                    .disabled(!busy.isEmpty || isRunningAny || !entries.contains(where: runsHere))
                     .help("Estimates what is missing, then asks once before running every cleanup that doesn't need Terminal")
             }
         }
@@ -178,7 +178,7 @@ struct EstimateList: View {
 
     private func row(_ entry: EstimateEntry) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(entry.title).font(.headline)
                     Text(entry.detail).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -350,7 +350,7 @@ private struct DiskMapView: View {
                             .buttonStyle(.borderless)
                     }
                     Text(trail.last.map { $0.path == "/" ? String(localized: "Whole Mac") : $0.path } ?? String(localized: "Where did my space go?"))
-                        .font(.mono(.callout)).lineLimit(1).truncationMode(.head)
+                        .font(trail.isEmpty ? .headline : .mono(.callout)).lineLimit(1).truncationMode(.head)
                     Spacer()
                     ProgressView().controlSize(.small).opacity(loading ? 1 : 0)
                     Button(trail.isEmpty ? "Analyze disk" : "Rescan") { Task { await scan(trail.last?.path, replace: true) } }
