@@ -23,10 +23,13 @@ struct GroundworkApp: App {
         }
         .commands {
             CommandMenu("Go") {
-                ForEach(Array(Module.allCases.enumerated()), id: \.element) { i, module in
-                    Button(LocalizedStringKey(module.rawValue)) { model.module = module }
+                // Sidebar order; the digits run out at ⌘9.
+                ForEach(Array((Module.machine.map(Page.module) + model.toolPages).prefix(9).enumerated()), id: \.element) { i, page in
+                    Button(model.title(page)) { model.page = page }
                         .keyboardShortcut(KeyEquivalent(Character("\(i + 1)")))
                 }
+                Divider()
+                Button("Add CLI tool…") { model.addingTool = true }.keyboardShortcut("n")
             }
         }
         MenuBarExtra {
@@ -44,10 +47,29 @@ final class AppModel {
     let history = History()
     let keepAwake: KeepAwake
     private(set) var tools: [ToolStatus] = []
-    /// Sidebar selection, here so menu shortcuts (⌘1…⌘4) can change it.
-    var module: Module? = .overview
+    /// Sidebar selection, here so menu shortcuts (⌘1…⌘9) can change it.
+    var page: Page? = .module(.overview)
+    let toolStore = ToolStore(defaults: [.docker])
+    /// The sidebar's CLI tools: Docker, Mole, then the ones the user added.
+    var toolPages: [Page] {
+        let ids = toolStore.tools.map(\.id)
+        return ids.filter { $0 == "docker" }.map(Page.tool) + Module.tools.map(Page.module) + ids.filter { $0 != "docker" }.map(Page.tool)
+    }
+    func title(_ page: Page) -> String {
+        switch page {
+        case .module(let module): NSLocalizedString(module.rawValue, comment: "")
+        case .tool(let id): toolStore.tool(id)?.name ?? id
+        }
+    }
+    /// The add-tool sheet is open.
+    var addingTool = false
     /// The action whose sheet is open.
     var flow: ActionFlow?
+    /// The card that opened the sheet, if any: Run then closes the sheet and the card shows the progress.
+    private(set) var flowCard: String?
+    /// For a batch: the other cards whose commands it runs.
+    private var flowIncludes: Set<String> = []
+    let runs = BackgroundRuns()
     /// Actions waiting to open after the current sheet closes (quick maintenance).
     private var queued: [Action] = []
 
@@ -85,9 +107,19 @@ final class AppModel {
     /// The last action's command, so closing an install sheet can re-detect tools.
     private var lastCommand: Command?
 
-    func perform(_ action: Action) {
+    func perform(_ action: Action, card: String? = nil, including: Set<String> = []) {
         lastCommand = action.command
+        flowCard = card
+        flowIncludes = including
         flow = ActionFlow(action, console: console, history: history)
+    }
+
+    func runInBackground(_ flow: ActionFlow, card: String) {
+        guard let run = runs.start(flow, card: card, including: flowIncludes) else { return }
+        Task {
+            await run.value
+            if runs.running.isEmpty { await refreshSummary() }
+        }
     }
 
     /// Runs actions one after another, each with its own sheet, preview and confirmation.
@@ -109,7 +141,7 @@ final class AppModel {
             let next = queued.removeFirst()
             // Let the closing sheet finish dismissing before presenting the next one.
             Task { try? await Task.sleep(for: .milliseconds(300)); perform(next) }
-        } else {
+        } else if runs.running.isEmpty { // otherwise the summary refreshes when the background run ends
             Task { await refreshSummary() }
         }
     }
@@ -193,6 +225,7 @@ struct MenuSummary: View {
                 NSApplication.shared.activate(ignoringOtherApps: true)
                 model.quickMaintenance()
             }
+            .disabled(!model.runs.running.isEmpty) // never two cleanups of the same files at once
             .help("Homebrew cleanup and Mole clean, each previewed before anything is removed")
         }
     }

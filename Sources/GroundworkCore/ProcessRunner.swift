@@ -1,9 +1,11 @@
 import Foundation
 
-/// Runs real CLIs with `Process`. Binaries are looked up in Homebrew's prefixes (Apple Silicon, then Intel)
-/// before the system paths, and that same list becomes the child's PATH so tools like brew find their helpers.
+/// Runs real CLIs with `Process`. Binaries are looked up in Homebrew's prefixes (Apple Silicon, then Intel),
+/// the system paths, then where language toolchains install per user. That same list becomes the child's PATH
+/// so tools like brew find their helpers.
 public struct ProcessRunner: CLIRunner {
     public static let searchPaths = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]
+        + [".local/bin", ".cargo/bin", "go/bin", ".bun/bin", ".deno/bin", ".docker/bin", ".orbstack/bin"].map { NSHomeDirectory() + "/" + $0 }
 
     public init() {}
 
@@ -22,7 +24,9 @@ public struct ProcessRunner: CLIRunner {
             process.executableURL = URL(fileURLWithPath: path)
             process.arguments = command.arguments
             var env = ProcessInfo.processInfo.environment
-            env["PATH"] = Self.searchPaths.joined(separator: ":")
+            // A tool added by its full path may need its neighbours, like the node next to an nvm-installed CLI.
+            let folder = (path as NSString).deletingLastPathComponent
+            env["PATH"] = (Self.searchPaths + (Self.searchPaths.contains(folder) ? [] : [folder])).joined(separator: ":")
             process.environment = env
             process.standardInput = FileHandle.nullDevice
             let out = LineSplitter(pipe: Pipe()) { continuation.yield(.stdout($0)) }
