@@ -11,6 +11,9 @@ extension NSColor {
 extension Color {
     static let clay = Color(nsColor: NSColor(hex: 0xC2703D))
     static let clayDark = Color(nsColor: NSColor(hex: 0x8E4A22))
+    /// Keep awake while it is on, with espresso text on top. Same in light and dark mode.
+    static let cappuccino = Color(nsColor: NSColor(hex: 0xC9A27E))
+    static let espresso = Color(nsColor: NSColor(hex: 0x2E1C10))
     /// Code and Console background: near-black in dark mode, the icon's warm cream in light mode.
     static let consoleBackground = adaptive(dark: 0x16130F, light: 0xF3EDE4)
     /// Commands on that background: clay in dark mode, dark clay in light mode for contrast on cream.
