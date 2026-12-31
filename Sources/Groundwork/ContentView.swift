@@ -3,12 +3,12 @@ import GroundworkCore
 import SwiftUI
 
 enum Module: String, CaseIterable, Identifiable {
-    // Order of the sidebar and of ⌘1…⌘5: the Mac itself first, then what installed CLI tools provide.
-    case overview = "Overview", system = "System", cleanup = "Cleanup", packages = "Packages", services = "Local Services", mole = "Mole"
+    // Order of the sidebar and of ⌘1…⌘7: the Mac itself first, then what installed CLI tools provide.
+    case overview = "Overview", system = "System", cleanup = "Cleanup", packages = "Packages", services = "Local Services", docker = "Docker", mole = "Mole"
     var id: Self { self }
 
     static let machine: [Module] = [.overview, .system, .cleanup, .packages, .services]
-    static let tools: [Module] = [.mole]
+    static let tools: [Module] = [.docker, .mole]
     var symbol: String {
         switch self {
         case .overview: "square.grid.2x2"
@@ -17,6 +17,7 @@ enum Module: String, CaseIterable, Identifiable {
         case .services: "network"
         case .system: "heart.text.square"
         // CLI tools get their initial in a square (a.square…z.square), ready for user-registered CLIs.
+        case .docker: "d.square"
         case .mole: "m.square"
         }
     }
@@ -65,6 +66,7 @@ struct ContentView: View {
         case .services: ServicesView()
         case .cleanup: CleanupView()
         case .system: SystemView()
+        case .docker: DockerView()
         case .mole: MoleView()
         }
     }
@@ -101,7 +103,7 @@ struct ToolsView: View {
     }
 }
 
-/// Shown instead of a module whose CLI is missing: Mole installs through brew, Homebrew only shows its command.
+/// Shown instead of a module whose CLI is missing: Docker and Mole install through brew, Homebrew only shows its command.
 struct MissingTool: View {
     @Environment(AppModel.self) private var model
     let tool: String
@@ -112,7 +114,7 @@ struct MissingTool: View {
         VStack(spacing: 14) {
             if let install = installAction(for: tool) {
                 Image(systemName: "shippingbox").font(.largeTitle).foregroundStyle(.secondary)
-                Text("Mole is not installed. Install with brew?").font(.title3)
+                Text(tool == "docker" ? "Docker is not installed. Install with brew?" : "Mole is not installed. Install with brew?").font(.title3)
                 CommandBox(command: install.command).frame(maxWidth: 420)
                 Button("Install") { model.perform(install) }.keyboardShortcut(.defaultAction).disabled(!brewInstalled)
                 if !brewInstalled { Text("Homebrew is needed first.").foregroundStyle(.secondary) }

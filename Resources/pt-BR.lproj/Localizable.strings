@@ -161,6 +161,9 @@
 
 /* Missing tools */
 "Install Mole" = "Instalar o Mole";
+"Install Docker" = "Instalar o Docker";
+"Docker is not installed. Install with brew?" = "O Docker não está instalado. Instalar com brew?";
+"Build and run containers on your Mac." = "Crie e rode contêineres no seu Mac.";
 "Mole is not installed. Install with brew?" = "O Mole não está instalado. Instalar com brew?";
 "Homebrew is needed first." = "Antes é preciso ter o Homebrew.";
 "Homebrew is not installed." = "O Homebrew não está instalado.";

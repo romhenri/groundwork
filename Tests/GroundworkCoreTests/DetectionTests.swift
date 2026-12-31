@@ -20,7 +20,7 @@ import GroundworkCore
 @MainActor @Test func missingToolIsReportedWithoutRunningIt() async {
     let runner = FakeRunner([Command("brew", "--version"): .init(stdout: "Homebrew 7.0.17\n")])
     let tools = await detectTools(console: Console(runner: runner))
-    #expect(tools[1] == ToolStatus(name: "mo", version: nil))
+    #expect(tools.contains(ToolStatus(name: "mo", version: nil)))
     #expect(runner.executed == [Command("brew", "--version")])
 }
 
@@ -38,7 +38,7 @@ import GroundworkCore
         Command("brew", "install", "mole"): .init(stdout: "==> Pouring mole\n"),
     ])
     let console = Console(runner: runner)
-    #expect(await detectTools(console: console)[1].installed == false)
+    #expect(await detectTools(console: console).contains(ToolStatus(name: "mo", version: nil)))
 
     let install = try! #require(installAction(for: "mo"))
     #expect(install.command == Command("brew", "install", "mole"))
@@ -49,7 +49,7 @@ import GroundworkCore
     #expect(flow.phase == .finished("mole installed in 0.0 s."))
 
     runner.set(Command("mo", "--version"), .init(stdout: "Mole version 1.73.0\n")) // now on disk
-    #expect(await detectTools(console: console)[1] == ToolStatus(name: "mo", version: "Mole version 1.73.0"))
+    #expect(await detectTools(console: console).contains(ToolStatus(name: "mo", version: "Mole version 1.73.0")))
 }
 
 @Test func homebrewItselfIsNeverInstalledByGroundwork() {
@@ -64,4 +64,12 @@ import GroundworkCore
     #expect(knownTools.contains("pip3"))
     #expect(isOptionalTool("pip3"))
     #expect(installAction(for: "pip3")?.command == Command("brew", "install", "python"))
+}
+
+@MainActor @Test func dockerIsDetectedAsOptionalAndInstallsDockerDesktop() async {
+    let runner = FakeRunner([Command("docker", "--version"): .init(stdout: "Docker version 28.3.2, build 578ccf6\n")])
+    let tools = await detectTools(console: Console(runner: runner), tools: ["docker"])
+    #expect(tools == [ToolStatus(name: "docker", version: "Docker version 28.3.2, build 578ccf6")])
+    #expect(isOptionalTool("docker"))
+    #expect(installAction(for: "docker")?.command == Command("brew", "install", "--cask", "docker-desktop"))
 }

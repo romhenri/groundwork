@@ -28,13 +28,14 @@ Optional tools light up more of the app when they are installed. Groundwork dete
 |---|---|
 | `brew` | Packages, Homebrew services, Homebrew cleanup (required) |
 | [`mo` (Mole)](https://github.com/tw93/Mole) | Mole cleanups, System health, Memory and Mole score cards |
+| `docker` | Docker page and its cleanup |
 | `npm` | Global npm packages in Packages, npm cache cleanup |
 | `pipx` | pipx apps in Packages |
-| `uv`, `pip3`, `pnpm`, `yarn`, `docker` | Targeted cache cleanups, each shown only when installed |
+| `uv`, `pip3`, `pnpm`, `yarn` | Targeted cache cleanups, each shown only when installed |
 
 ## Usage example
 
-The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Cleanup, Packages, Local Services) and **CLI tools** (Mole). Switch pages with it or with ⌘1 to ⌘6 in that order, and refresh a list with ⌘R.
+The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Cleanup, Packages, Local Services) and **CLI tools** (Docker, Mole). Switch pages with it or with ⌘1 to ⌘7 in that order, and refresh a list with ⌘R.
 
 ### Overview
 
@@ -68,6 +69,10 @@ One table for Homebrew formulae and casks, global npm packages and pipx apps. Fi
 ![Local Services: every listening TCP port with its process, PID, status and address](docs/services.png)
 
 "Who is using port 3000?" answered in one table: every listening TCP port with its process, PID and address, from `lsof`. Homebrew services are merged into the same rows, so "is Postgres running?" and "what is on 5432?" are the same answer. Double click a row to open `localhost:<port>`, or right click to stop the process (with a confirmation naming it and its PID) or restart the brew service.
+
+### Docker
+
+A page for Docker: its version and links, then `docker system prune -f` (stopped containers, unused networks, dangling images and build cache) with Estimate and Run. Docker must be running to estimate. When Docker is missing, the page offers to install Docker Desktop with brew.
 
 ### Mole
 

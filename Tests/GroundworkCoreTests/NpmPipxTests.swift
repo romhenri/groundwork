@@ -53,7 +53,7 @@ private func data(_ name: String) throws -> Data { Data(try fixture(name).utf8) 
 @Test func npmAndPipxInstallThroughBrew() {
     #expect(installAction(for: "pipx")?.command == Command("brew", "install", "pipx"))
     #expect(installAction(for: "npm")?.command == Command("brew", "install", "node"))
-    #expect(knownTools == ["brew", "mo", "npm", "pip3", "pipx"])
+    #expect(knownTools == ["brew", "docker", "mo", "npm", "pip3", "pipx"])
 }
 
 @Test func pipxRowsAreNamedByVenvSoSuffixedAppsGetTheRightCommands() throws {

@@ -9,11 +9,11 @@ public struct ToolStatus: Sendable, Equatable {
     public var installed: Bool { version != nil }
 }
 
-/// CLIs Groundwork looks for. brew and mo back whole modules; the rest add rows or cleanups when present.
-public let knownTools = ["brew", "mo", "npm", "pip3", "pipx"]
+/// CLIs Groundwork looks for. brew, docker and mo back whole pages; the rest add rows or cleanups when present.
+public let knownTools = ["brew", "docker", "mo", "npm", "pip3", "pipx"]
 
 /// Missing optional tools are normal, not a warning.
-public func isOptionalTool(_ name: String) -> Bool { ["npm", "pip3", "pipx"].contains(name) }
+public func isOptionalTool(_ name: String) -> Bool { ["docker", "npm", "pip3", "pipx"].contains(name) }
 
 @MainActor
 public func detectTools(console: Console, tools: [String] = knownTools) async -> [ToolStatus] {
@@ -40,6 +40,9 @@ public func installAction(for tool: String) -> Action? {
     case "mo":
         let a = Brew.install("mole")
         return Action(title: String(localized: "Install Mole"), command: a.command, summarize: a.summarize)
+    case "docker": // the CLI alone has no daemon on macOS, so install Docker Desktop, which brings both
+        return Action(title: String(localized: "Install Docker"), command: Command("brew", "install", "--cask", "docker-desktop"),
+                      summarize: Brew.install("docker-desktop").summarize)
     case "pipx": return Brew.install("pipx")
     case "npm": return Brew.install("node") // npm ships with Node
     case "pip3": return Brew.install("python") // pip ships with Python

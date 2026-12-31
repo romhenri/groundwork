@@ -44,7 +44,7 @@ final class AppModel {
     let history = History()
     let keepAwake: KeepAwake
     private(set) var tools: [ToolStatus] = []
-    /// Sidebar selection, here so menu shortcuts (⌘1…⌘4) can change it.
+    /// Sidebar selection, here so menu shortcuts (⌘1…⌘7) can change it.
     var module: Module? = .overview
     /// The action whose sheet is open.
     var flow: ActionFlow?
