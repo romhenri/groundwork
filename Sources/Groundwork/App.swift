@@ -67,6 +67,8 @@ final class AppModel {
     var flow: ActionFlow?
     /// The card that opened the sheet, if any: Run then closes the sheet and the card shows the progress.
     private(set) var flowCard: String?
+    /// For a batch: the other cards whose commands it runs.
+    private var flowIncludes: Set<String> = []
     let runs = BackgroundRuns()
     /// Actions waiting to open after the current sheet closes (quick maintenance).
     private var queued: [Action] = []
@@ -103,14 +105,15 @@ final class AppModel {
     /// The last action's command, so closing an install sheet can re-detect tools.
     private var lastCommand: Command?
 
-    func perform(_ action: Action, card: String? = nil) {
+    func perform(_ action: Action, card: String? = nil, including: Set<String> = []) {
         lastCommand = action.command
         flowCard = card
+        flowIncludes = including
         flow = ActionFlow(action, console: console, history: history)
     }
 
     func runInBackground(_ flow: ActionFlow, card: String) {
-        guard let run = runs.start(flow, card: card) else { return }
+        guard let run = runs.start(flow, card: card, including: flowIncludes) else { return }
         Task {
             await run.value
             if runs.running.isEmpty { await refreshSummary() }

@@ -34,7 +34,7 @@ Optional tools light up more of the app when they are installed. Groundwork dete
 
 ## Usage example
 
-The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Cleanup, Packages, Local Services) and **CLI tools** (Mole). Switch pages with it or with ⌘1 to ⌘6 in that order, and refresh a list with ⌘R.
+The UI is in English, or in Brazilian Portuguese when that is your system language. The sidebar is split in two: **This Mac** (Overview, System, Cleanup, Packages, Local Services) and **CLI tools** (Docker, Mole, then the ones you add). Switch pages with it or with ⌘1 to ⌘9 in that order, and refresh a list with ⌘R.
 
 ### Overview
 
@@ -83,11 +83,24 @@ A page for [Mole](https://github.com/tw93/Mole) itself: its banner, version and 
 | `mo slim` | The Intel half of universal apps | Estimate, then Open in Terminal |
 | `mo uninstall` | Apps you no longer use, with their support files | Open in Terminal |
 
-**Estimate** runs the dry-run and shows how many GB would be freed, with the full item list. **Run…** confirms with that same estimate, without running the dry-run twice. Mole only lets you pick installers, apps to slim and apps to uninstall in a real terminal, so those open Terminal with the command.
+**Estimate** runs the dry-run and shows how many GB would be freed, with the full item list. **Run…** confirms with that same estimate, without running the dry-run twice, then closes and keeps running in the background: the command's card shows the progress, a Stop button and the result, and you can keep using the app. Mole only lets you pick installers, apps to slim and apps to uninstall in a real terminal, so those open Terminal with the command.
 
 #### Targeted cleanups
 
-Below Mole's commands, and at the end of Cleanup: one cache at a time, each with its own tool's command, shown only when that tool is installed: Homebrew downloads (`brew cleanup --prune=all`), npm (`npm cache clean --force`), pip (`pip3 cache purge`), uv (`uv cache clean`), pnpm (`pnpm store prune`), Yarn (`yarn cache clean`) and Docker (`docker system prune -f`). **Estimate** measures the folder or runs the tool's dry-run, **Run…** confirms with that estimate, and **Estimate all** adds up the page.
+Below Mole's commands, and at the end of Cleanup: one cache at a time, each with its own tool's command, shown only when that tool is installed: Homebrew downloads (`brew cleanup --prune=all`), npm (`npm cache clean --force`), pip (`pip3 cache purge`), uv (`uv cache clean`), pnpm (`pnpm store prune`), Yarn (`yarn cache clean`) and Docker (`docker system prune -f`). **Estimate** measures the folder or runs the tool's dry-run, **Run…** confirms with that estimate, and **Estimate all** adds up the card. **Clear all…**, next to it on this card and on Mole's commands, estimates what is missing, asks once with everything that would be removed, then runs the cleanups one after another in the background, with the progress at the top of the card. Cleanups that need Terminal are left out.
+
+### Docker and your own CLI tools
+
+Docker comes registered, first in the list, with its everyday commands: running containers, images, disk use, logs, start, stop and prune. It is a tool like any you add, so you can edit it or remove it.
+
+**Add tool…** in the sidebar (⌘N) gives any CLI installed on your Mac a page like Mole's. Type its name (`gh`, `docker`, `cargo`…) or choose its file, and Groundwork runs its `--version` and `--help`, nothing else, to find its description and commands. Pick the ones you want, and the page lists them, one card each:
+
+- Type arguments next to a command and the card shows the exact line that will run. They are passed as typed: quotes work, but variables, wildcards and pipes don't, since no shell is involved.
+- **Run…** shows the command, runs it in the background and puts its output on the card. **Open in Terminal** is for commands that ask questions or fill the screen.
+- Commands that look like they remove things (`delete`, `prune`, `rm`…) ask for confirmation first. Groundwork guesses this from the words, so check it in **Edit command…**, where you can also give the command's dry-run option to preview it before it runs.
+- Add commands the help doesn't list, such as `pr list --limit 10`, and use the page's menu to rename it, look for new commands or remove it. Removing a page never uninstalls the tool.
+
+Your tools are kept in `~/Library/Application Support/Groundwork/tools.json`. Commands don't run inside a project folder, so those that need one are better run from Terminal.
 
 ### Menu bar
 
@@ -105,7 +118,7 @@ The project is a Swift package with no dependencies. `GroundworkCore` holds the 
 
 ```sh
 swift run Groundwork   # run the app in development
-swift test             # 79 tests
+swift test             # 117 tests
 ./bundle.sh            # build the .app and .zip into dist/
 ```
 

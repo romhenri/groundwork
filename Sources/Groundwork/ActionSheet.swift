@@ -15,7 +15,7 @@ struct ActionSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(flow.action.title).font(.title3.bold())
-            CommandBox(command: flow.action.command)
+            CommandBox(text: flow.action.commands.map(\.display).joined(separator: "\n"))
             if let dryRun = flow.action.preview?.command, flow.phase == .ready || flow.phase == .previewing {
                 Text("Preview first with `\(dryRun.display)`, nothing is deleted until you confirm.")
                     .font(.callout).foregroundStyle(.secondary)
