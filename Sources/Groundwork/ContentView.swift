@@ -16,10 +16,15 @@ enum Module: String, CaseIterable, Identifiable {
         case .cleanup: "externaldrive"
         case .services: "network"
         case .system: "heart.text.square"
-        // CLI tools get their initial in a square (a.square…z.square), ready for user-registered CLIs.
+        // CLI tools get their initial in a square (a.square…z.square), like the tools the user adds.
         case .mole: "m.square"
         }
     }
+}
+
+/// What the sidebar can select: a built-in page, or the page of a tool the user added.
+enum Page: Hashable {
+    case module(Module), tool(CustomTool.ID)
 }
 
 struct ContentView: View {
@@ -29,37 +34,58 @@ struct ContentView: View {
     var body: some View {
         @Bindable var model = model
         NavigationSplitView {
-            List(selection: $model.module) {
-                Section("This Mac") { ForEach(Module.machine) { row($0) } }
-                Section("CLI tools") { ForEach(Module.tools) { row($0) } }
+            List(selection: $model.page) {
+                Section("This Mac") { ForEach(Module.machine) { row(.module($0), symbol: $0.symbol) } }
+                Section("CLI tools") {
+                    ForEach(model.toolPages, id: \.self) { page in
+                        switch page {
+                        case .module(let module): row(page, symbol: module.symbol)
+                        case .tool(let id): row(page, symbol: model.toolStore.tool(id)?.symbol ?? "terminal")
+                        }
+                    }
+                    Button { model.addingTool = true } label: { Label("Add tool…", systemImage: "plus") }
+                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                }
             }
+            .sheet(isPresented: $model.addingTool) { AddToolSheet() }
             .navigationSplitViewColumnWidth(min: 180, ideal: 200)
         } detail: {
             VStack(spacing: 0) {
-                detail(model.module ?? .overview).frame(maxWidth: .infinity, maxHeight: .infinity)
+                detail(model.page ?? .module(.overview)).frame(maxWidth: .infinity, maxHeight: .infinity)
                 ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
         .onAppear { NSApplication.shared.setActivationPolicy(.regular) }
         .onDisappear { NSApplication.shared.setActivationPolicy(.accessory) }
-        .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in ActionSheet(flow: flow) }
+        .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in
+            ActionSheet(flow: flow, runInBackground: model.flowCard.map { card in { model.runInBackground(flow, card: card) } })
+        }
         .tint(.clay)
     }
 
-    private func row(_ module: Module) -> some View {
+    private func row(_ page: Page, symbol: String) -> some View {
         Label {
-            Text(LocalizedStringKey(module.rawValue))
+            Text(model.title(page))
         } icon: {
             // Monochrome symbols. The selected row uses the native highlight (the user's system accent):
             // a clay selection needs NSAccentColorName from an asset catalog, which needs Xcode's actool.
-            Image(systemName: module.symbol).foregroundStyle(.secondary)
+            Image(systemName: symbol).foregroundStyle(.secondary)
         }
-        .tag(module)
+        .tag(page)
+    }
+
+    @ViewBuilder private func detail(_ page: Page) -> some View {
+        switch page {
+        case .module(let module): detail(module)
+        case .tool(let id):
+            // .id: each tool's page starts fresh instead of inheriting the last one's typed arguments.
+            if let tool = model.toolStore.tool(id) { ToolPage(tool: tool).id(id) }
+        }
     }
 
     @ViewBuilder private func detail(_ module: Module) -> some View {
         switch module {
-        case .overview: OverviewView(select: { model.module = $0 })
+        case .overview: OverviewView(select: { model.page = .module($0) })
         case .packages:
             if model.isInstalled("brew") == false { MissingTool(tool: "brew") } else { PackagesView() }
         case .services: ServicesView()

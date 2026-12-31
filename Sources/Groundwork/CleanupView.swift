@@ -137,7 +137,6 @@ struct EstimateList: View {
     @State private var estimates: [String: Estimate] = [:]
     @State private var errors: [String: String] = [:]
     @State private var busy: Set<String> = []
-    @State private var ran: String?
 
     var body: some View {
         GroupBox {
@@ -161,9 +160,9 @@ struct EstimateList: View {
                     .controlSize(.small).disabled(!busy.isEmpty)
             }
         }
-        // A finished run makes its estimate stale.
-        .onChange(of: model.flow == nil) { _, closed in
-            if closed, let id = ran { estimates[id] = nil; ran = nil }
+        // A run makes its estimate stale.
+        .onChange(of: model.runs.running) { _, running in
+            for id in running { estimates[id] = nil }
         }
     }
 
@@ -177,12 +176,14 @@ struct EstimateList: View {
                 Spacer()
                 ProgressView().controlSize(.small).opacity(busy.contains(entry.id) ? 1 : 0) // fixed space: buttons never shift
                 if entry.estimate != nil {
-                    Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id))
+                    Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id) || model.runs.running.contains(entry.id))
                 }
-                runButton(entry)
+                runButton(entry).disabled(busy.contains(entry.id) || model.runs.running.contains(entry.id))
             }
             CommandBox(command: entry.command)
-            if let error = errors[entry.id] {
+            if let run = model.runs.flow(entry.id) {
+                RunStatus(flow: run) { model.runs.stop(entry.id) }
+            } else if let error = errors[entry.id] {
                 Label(error, systemImage: "xmark.octagon").font(.callout).foregroundStyle(Color.danger)
             } else if let e = estimates[entry.id] {
                 if e.isEmpty {
@@ -202,9 +203,9 @@ struct EstimateList: View {
     @ViewBuilder private func runButton(_ entry: EstimateEntry) -> some View {
         let e = estimates[entry.id]
         if let e, let action = entry.action(e) {
-            Button("Run…") { ran = entry.id; model.perform(action) }.disabled(e.isEmpty)
+            Button("Run…") { model.perform(action, card: entry.id) }.disabled(e.isEmpty)
         } else if entry.action(Estimate(bytes: 0, items: [], message: "")) == nil {
-            Button("Open in Terminal") { model.perform(openInTerminal(entry.command)) }
+            Button("Open in Terminal") { model.perform(openInTerminal(entry.command), card: entry.id) }
         } else {
             Button("Run…") {}.disabled(true).help("Estimate first to see what will be removed")
         }
@@ -212,6 +213,8 @@ struct EstimateList: View {
 
     private func estimate(_ entry: EstimateEntry) async {
         guard let measure = entry.estimate else { return }
+        guard !model.runs.running.contains(entry.id) else { return } // "Estimate all" may reach it mid-run
+        model.runs.clear(entry.id)
         busy.insert(entry.id)
         defer { busy.remove(entry.id) }
         do {
@@ -224,12 +227,26 @@ struct EstimateList: View {
     }
 }
 
-/// Opens Terminal running `command`, for tools that need a real terminal (Mole's installer picker).
-func openInTerminal(_ command: Command) -> Action {
-    let script = "tell application \"Terminal\" to do script \"\(command.display)\""
-    return Action(title: String(localized: "Open in Terminal"),
-                  command: Command("osascript", "-e", script, "-e", "tell application \"Terminal\" to activate")) { _, _ in
-        String(localized: "Opened in Terminal.")
+/// A background run on its card: progress with Stop, then how it ended.
+struct RunStatus: View {
+    let flow: ActionFlow
+    let stop: () -> Void
+
+    var body: some View {
+        switch flow.phase {
+        case .finished(let summary):
+            Label(summary, systemImage: "checkmark.circle.fill").foregroundStyle(Color.success)
+        case .failed(let message):
+            Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(Color.danger)
+        case .cancelled:
+            Label("Cancelled.", systemImage: "stop.circle").foregroundStyle(Color.warning)
+        case .ready, .previewing, .confirm, .running:
+            HStack {
+                ProgressView().controlSize(.small)
+                Text("Running… see live output in the Console.").foregroundStyle(.secondary)
+                Button("Stop", role: .cancel, action: stop).controlSize(.small)
+            }
+        }
     }
 }
 

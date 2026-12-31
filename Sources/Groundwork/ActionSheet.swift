@@ -4,8 +4,10 @@ import SwiftUI
 
 /// The sheet every action goes through: exact command, preview and confirmation when destructive,
 /// progress while output streams to the Console, then the summary.
+/// With `runInBackground` the sheet closes on Run, and whoever opened it shows the progress and summary.
 struct ActionSheet: View {
     let flow: ActionFlow
+    var runInBackground: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     /// The preview or run in progress, so Stop cancels this action only.
     @State private var work: Task<Void, Never>?
@@ -29,8 +31,10 @@ struct ActionSheet: View {
         case .ready:
             buttons {
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button(flow.action.isDestructive ? "Preview" : "Run") { work = Task { await flow.start() } }
-                    .keyboardShortcut(.defaultAction)
+                Button(flow.action.isDestructive ? "Preview" : "Run") {
+                    if flow.action.isDestructive { work = Task { await flow.start() } } else { run() }
+                }
+                .keyboardShortcut(.defaultAction)
             }
         case .previewing, .running:
             HStack {
@@ -46,7 +50,7 @@ struct ActionSheet: View {
                 .listStyle(.bordered)
             buttons {
                 Button("Cancel", role: .cancel) { flow.decline(); dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Run", role: .destructive) { work = Task { await flow.confirm() } }
+                Button("Run", role: .destructive) { run() }
                     .keyboardShortcut(.defaultAction).tint(.danger)
             }
         case .finished(let summary):
@@ -59,6 +63,15 @@ struct ActionSheet: View {
         case .cancelled:
             Label("Cancelled.", systemImage: "stop.circle").foregroundStyle(Color.warning)
             buttons { Button("Done") { dismiss() }.keyboardShortcut(.defaultAction) }
+        }
+    }
+
+    private func run() {
+        if let runInBackground {
+            runInBackground()
+            dismiss()
+        } else {
+            work = Task { await flow.run() }
         }
     }
 

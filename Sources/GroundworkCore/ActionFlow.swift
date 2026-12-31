@@ -52,6 +52,8 @@ public final class ActionFlow: Identifiable {
 
     public let action: Action
     public private(set) var phase = Phase.ready
+    /// What the real command printed, once it has ended.
+    public private(set) var output = ""
     private let console: Console
     private let history: History
 
@@ -89,6 +91,12 @@ public final class ActionFlow: Identifiable {
         await execute()
     }
 
+    /// Runs the real command once nothing is left to ask: a non-destructive action, or a confirmed preview.
+    /// Does nothing for a destructive action that hasn't been previewed.
+    public func run() async {
+        if phase == .ready, !action.isDestructive { await start() } else { await confirm() }
+    }
+
     public func decline() {
         if case .confirm = phase { phase = .cancelled }
     }
@@ -113,6 +121,7 @@ public final class ActionFlow: Identifiable {
         let started = Date()
         do {
             let out = try await console.run(command)
+            if command == action.command { output = out.stdout + out.stderr }
             guard let code = out.exitCode else { phase = .cancelled; return nil }
             if code == 0 { return out }
             phase = .failed(String(localized: "`\(command.display)` exited with code \(String(code)). See output in Console."))
