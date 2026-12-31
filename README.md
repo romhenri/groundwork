@@ -118,7 +118,7 @@ The project is a Swift package with no dependencies. `GroundworkCore` holds the 
 
 ```sh
 swift run Groundwork   # run the app in development
-swift test             # 117 tests
+swift test             # 121 tests
 ./bundle.sh            # build the .app and .zip into dist/
 ```
 
