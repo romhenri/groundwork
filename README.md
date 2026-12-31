@@ -95,8 +95,8 @@ Docker comes registered, first in the list, with its everyday commands: running 
 
 **Add tool…** in the sidebar (⌘N) gives any CLI installed on your Mac a page like Mole's. Type its name (`gh`, `docker`, `cargo`…) or choose its file, and Groundwork runs its `--version` and `--help`, nothing else, to find its description and commands. Pick the ones you want, and the page lists them, one card each:
 
-- Type arguments next to a command and the card shows the exact line that will run. They are passed as typed: quotes work, but variables, wildcards and pipes don't, since no shell is involved.
-- **Run…** shows the command, runs it in the background and puts its output on the card. **Open in Terminal** is for commands that ask questions or fill the screen.
+- Type arguments right in the command line of a card. **Run…** shows the exact line before it runs. Arguments are passed as typed: quotes work, but variables, wildcards and pipes don't, since no shell is involved.
+- The command runs in the background and puts its output on the card. **Open in Terminal** is for commands that ask questions or fill the screen.
 - Commands that look like they remove things (`delete`, `prune`, `rm`…) ask for confirmation first. Groundwork guesses this from the words, so check it in **Edit command…**, where you can also give the command's dry-run option to preview it before it runs.
 - Add commands the help doesn't list, such as `pr list --limit 10`, and use the page's menu to rename it, look for new commands or remove it. Removing a page never uninstalls the tool.
 

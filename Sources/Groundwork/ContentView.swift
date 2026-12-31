@@ -55,6 +55,7 @@ struct ContentView: View {
                 ConsolePanel(console: model.console, history: model.history, open: $consoleOpen)
             }
         }
+        .groupBoxStyle(AlignedGroupBoxStyle())
         .onAppear { NSApplication.shared.setActivationPolicy(.regular) }
         .onDisappear { NSApplication.shared.setActivationPolicy(.accessory) }
         .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in
@@ -221,9 +222,10 @@ struct OverviewView: View {
                          value: model.runningServices.map(String.init) ?? "…",
                          detail: servicesDetail(local: model.localServices), warn: false,
                          valueColor: model.localServices.map { localServicesColor($0) }) { select(.services) }
-                    Card(title: "Keep awake", symbol: "cup.and.saucer",
+                    Card(title: "Keep awake", symbol: model.keepAwake.state == .off ? "cup.and.saucer" : "cup.and.saucer.fill",
                          value: model.keepAwake.state == .off ? String(localized: "Off") : String(localized: "On"),
-                         detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false) {
+                         detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false,
+                         active: model.keepAwake.state != .off) {
                         showKeepAwake = true
                     }
                     .popover(isPresented: $showKeepAwake) { KeepAwakeControls(awake: model.keepAwake).padding().frame(width: 300) }
@@ -244,19 +246,21 @@ private struct Card: View {
     let warn: Bool
     /// Overrides the warning color, e.g. the health score's green, yellow or red.
     var valueColor: Color? = nil
+    /// Fills the card with cappuccino, for Keep awake while it is on.
+    var active = false
     let open: () -> Void
 
     var body: some View {
         Button(action: open) {
             VStack(alignment: .leading, spacing: 6) {
-                Label(title, systemImage: symbol).foregroundStyle(.secondary)
+                Label(title, systemImage: symbol).foregroundStyle(active ? Color.espresso : Color.secondary)
                 Text(value).font(.system(size: 28, weight: .semibold, design: .monospaced))
-                    .foregroundStyle(valueColor ?? (warn ? Color.warning : Color.primary))
-                Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .foregroundStyle(active ? Color.espresso : valueColor ?? (warn ? Color.warning : Color.primary))
+                Text(detail).font(.caption).foregroundStyle(active ? Color.espresso : Color.secondary).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(14)
-            .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+            .background(active ? AnyShapeStyle(Color.cappuccino) : AnyShapeStyle(.quaternary.opacity(0.5)), in: RoundedRectangle(cornerRadius: 10))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

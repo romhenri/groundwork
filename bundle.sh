@@ -5,9 +5,12 @@ VERSION="${VERSION:-0.1.0}"
 APP=dist/Groundwork.app
 rm -rf dist && mkdir -p "$APP/Contents/MacOS"
 # Universal binary: one build per arch, then lipo (`--arch a --arch b` would need Xcode's xcbuild).
-for arch in arm64 x86_64; do swift build -c release --triple "$arch-apple-macosx14.0"; done
-lipo -create -output "$APP/Contents/MacOS/Groundwork" \
-  .build/arm64-apple-macosx/release/Groundwork .build/x86_64-apple-macosx/release/Groundwork
+for arch in arm64 x86_64; do
+  swift build -c release --triple "$arch-apple-macosx14.0"
+  # Ask SwiftPM where it built: the folder differs between versions, and may be shared by both archs.
+  cp "$(swift build -c release --triple "$arch-apple-macosx14.0" --show-bin-path)/Groundwork" ".build/Groundwork-$arch"
+done
+lipo -create -output "$APP/Contents/MacOS/Groundwork" .build/Groundwork-arm64 .build/Groundwork-x86_64
 # App icon: render the 1024px master, downscale into an iconset, pack as .icns.
 ICONSET=.build/AppIcon.iconset
 rm -rf "$ICONSET" && mkdir -p "$ICONSET" "$APP/Contents/Resources"

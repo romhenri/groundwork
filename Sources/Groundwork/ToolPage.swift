@@ -1,3 +1,4 @@
+import AppKit
 import GroundworkCore
 import SwiftUI
 
@@ -71,7 +72,7 @@ struct ToolPage: View {
                 Divider()
                 Button("Remove page…", role: .destructive) { confirmRemove = true }
             } label: { Image(systemName: "ellipsis.circle") }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Page options")
+            .menuStyle(.button).buttonStyle(.borderless).menuIndicator(.hidden).fixedSize().help("Page options")
         }
         .padding(16)
         .background(.quaternary.opacity(0.4), in: RoundedRectangle(cornerRadius: 12))
@@ -94,14 +95,14 @@ struct ToolPage: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
-            HStack {
+            HStack(spacing: 8) {
                 Label("Commands", systemImage: "terminal")
                 Spacer()
                 ProgressView().controlSize(.small).opacity(scanning ? 1 : 0)
                 if tool.commands.count > 8 {
-                    TextField("Filter commands", text: $search).textFieldStyle(.roundedBorder).controlSize(.small).frame(width: 160)
+                    TextField("Filter commands", text: $search).textFieldStyle(.roundedBorder).frame(width: 180)
                 }
-                Button("Add command…") { editing = ToolCommand(arguments: []) }.controlSize(.small)
+                Button("Add command…") { editing = ToolCommand(arguments: []) }
             }
         }
     }
@@ -142,7 +143,7 @@ struct ToolPage: View {
 /// The card's id for background runs.
 private func cardID(_ tool: CustomTool, _ command: ToolCommand) -> String { "tool-\(tool.id)-\(command.id)" }
 
-/// One command: what it does, the exact command line with what you type after it, Run and Open in Terminal.
+/// One command, laid out like Mole's: what it does with its buttons, then the command line, where arguments are typed.
 private struct CommandRow: View {
     @Environment(AppModel.self) private var model
     let tool: CustomTool
@@ -158,7 +159,7 @@ private struct CommandRow: View {
     var body: some View {
         let running = model.runs.running.contains(card)
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(command.arguments.isEmpty ? tool.executable : command.arguments.joined(separator: " ")).font(.headline)
                     if !command.detail.isEmpty {
@@ -166,23 +167,14 @@ private struct CommandRow: View {
                     }
                 }
                 Spacer()
-                TextField("Arguments", text: $typed).font(.mono(.callout)).textFieldStyle(.roundedBorder).frame(width: 160)
-                    .help("Added after the command, passed exactly as typed: quotes work, but variables, wildcards and pipes don't")
-                Button("Run…") { if let extra { model.perform(tool.action(command, extra: extra), card: card) } }
-                    .disabled(!installed || running || extra == nil)
-                Button { if let extra { model.perform(openInTerminal(tool.command(command, extra: extra)), card: card) } } label: {
-                    Image(systemName: "apple.terminal")
+                Group {
+                    Button("Open in Terminal") { if let extra { model.perform(openInTerminal(tool.command(command, extra: extra)), card: card) } }
+                        .help("Open in Terminal, for commands that ask questions or fill the screen")
+                    Button("Run…") { if let extra { model.perform(tool.action(command, extra: extra), card: card) } }
                 }
-                .help("Open in Terminal, for commands that ask questions or fill the screen")
-                .accessibilityLabel("Open in Terminal")
                 .disabled(!installed || running || extra == nil)
-                Menu {
-                    Button("Edit command…", action: edit)
-                    Button("Remove from this page", role: .destructive, action: remove)
-                } label: { Image(systemName: "ellipsis") }
-                .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Command options")
             }
-            CommandBox(command: tool.command(command, extra: extra ?? []))
+            commandLine
             if extra == nil {
                 Label("Close the quote to run this.", systemImage: "exclamationmark.triangle").font(.callout).foregroundStyle(Color.warning)
             }
@@ -191,6 +183,33 @@ private struct CommandRow: View {
                 if !run.output.isEmpty { RunOutput(text: run.output) }
             }
         }
+    }
+
+    /// Looks like `CommandBox`, with the arguments typed in place.
+    private var commandLine: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text(tool.command(command).display).lineLimit(1).truncationMode(.middle).layoutPriority(1).textSelection(.enabled)
+            TextField("Arguments", text: $typed).textFieldStyle(.plain).frame(minWidth: 100)
+                .help("Added after the command, passed exactly as typed: quotes work, but variables, wildcards and pipes don't")
+            Group {
+                Button {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(tool.command(command, extra: extra ?? []).display, forType: .string)
+                } label: { Image(systemName: "doc.on.doc") }
+                .help("Copy command")
+                Menu {
+                    Button("Edit command…", action: edit)
+                    Button("Remove from this page", role: .destructive, action: remove)
+                } label: { Image(systemName: "ellipsis") }
+                .menuStyle(.button).menuIndicator(.hidden).fixedSize().help("Command options")
+            }
+            .buttonStyle(.borderless)
+            .tint(.commandText) // the menu's icon takes the tint, the copy button's the foreground style
+        }
+        .font(.mono())
+        .padding(10)
+        .background(Color.consoleBackground, in: RoundedRectangle(cornerRadius: 6))
+        .foregroundStyle(Color.commandText)
     }
 }
 

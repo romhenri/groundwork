@@ -56,8 +56,11 @@ struct AddToolSheet: View {
     }
 
     @ViewBuilder private func results(_ found: ToolDiscovery) -> some View {
-        LabeledContent("Name") { TextField("Name", text: $name).labelsHidden().textFieldStyle(.roundedBorder) }
-        if let version = found.version { LabeledContent("Version") { Text(version).font(.mono(.callout)).lineLimit(1) } }
+        Form {
+            TextField("Name", text: $name)
+            if let version = found.version { LabeledContent("Version") { Text(version).lineLimit(1) } }
+        }
+        .textFieldStyle(.roundedBorder)
         if found.commands.isEmpty {
             Text("Its help doesn't list commands in a way Groundwork can read. Add it, then type the ones you use on its page.")
                 .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -68,7 +71,6 @@ struct AddToolSheet: View {
                 Button("All") { picked = Set(found.commands.map(\.id)) }
                 Button("None") { picked = [] }
             }
-            .controlSize(.small)
             List(found.commands) { command in
                 Toggle(isOn: Binding(get: { picked.contains(command.id) },
                                      set: { if $0 { picked.insert(command.id) } else { picked.remove(command.id) } })) {
@@ -166,13 +168,19 @@ struct CommandEditor: View {
         VStack(alignment: .leading, spacing: 14) {
             Text(tool.commands.contains { $0.id == command.id } ? "Edit command" : "Add command").font(.title3.bold())
             Form {
-                TextField("Command", text: $line, prompt: Text(verbatim: "pr list --limit 10")).font(.mono())
-                    .onChange(of: line) { if let arguments, looksDestructive(arguments) { confirms = true } }
-                TextField("Description", text: $detail)
-                TextField("Dry-run option", text: $dryRun, prompt: Text(verbatim: "--dry-run")).font(.mono())
-                    .help("If this command can report what it would do without doing it. Groundwork runs it that way first.")
+                // The font goes on the field alone: on the whole row it would change the label too.
+                LabeledContent("Command") {
+                    TextField("Command", text: $line, prompt: Text(verbatim: "pr list --limit 10")).labelsHidden().font(.mono())
+                }
+                .onChange(of: line) { if let arguments, looksDestructive(arguments) { confirms = true } }
+                LabeledContent("Description") { TextField("Description", text: $detail).labelsHidden() }
+                LabeledContent("Dry-run option") {
+                    TextField("Dry-run option", text: $dryRun, prompt: Text(verbatim: "--dry-run")).labelsHidden().font(.mono())
+                }
+                .help("If this command can report what it would do without doing it. Groundwork runs it that way first.")
                 Toggle("Ask before running, it removes or changes things", isOn: $confirms)
             }
+            .textFieldStyle(.roundedBorder)
             CommandBox(command: Command(tool.executable, arguments ?? []))
             HStack {
                 Spacer()
@@ -208,6 +216,7 @@ struct ToolEditor: View {
                 TextField("Name", text: $tool.name)
                 TextField("Description", text: $tool.summary)
             }
+            .textFieldStyle(.roundedBorder)
             HStack {
                 Spacer()
                 Button("Cancel", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
