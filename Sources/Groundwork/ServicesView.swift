@@ -15,6 +15,7 @@ struct ServicesView: View {
         guard !search.isEmpty else { return rows }
         return rows.filter { r in
             r.listener.map { "\($0.port)".hasPrefix(search) || $0.process.localizedCaseInsensitiveContains(search) } ?? false
+                || r.project?.localizedCaseInsensitiveContains(search) ?? false
                 || r.service?.name.localizedCaseInsensitiveContains(search) ?? false
         }
     }
@@ -32,7 +33,8 @@ struct ServicesView: View {
                 TableColumn("Port") { r in Text(r.listener.map { String($0.port) } ?? "").font(.mono()) }.width(70)
                 TableColumn("Process") { r in
                     HStack(spacing: 6) {
-                        Text(r.listener?.process ?? r.service?.name ?? "")
+                        Text(r.project ?? r.listener?.process ?? r.service?.name ?? "").lineLimit(1)
+                        if r.project != nil, let l = r.listener { Text(l.process).font(.caption).foregroundStyle(.secondary).lineLimit(1) }
                         if let s = r.service, r.listener != nil { Text("brew: \(s.name)").font(.caption).foregroundStyle(.secondary) }
                     }
                 }
@@ -100,7 +102,8 @@ struct ServicesView: View {
             let listeners = try await Ports.load(console: model.console)
             // brew services are optional: Local Services still works without Homebrew.
             let services = (try? await Brew.loadServices(console: model.console)) ?? []
-            rows = mergeServices(listeners: listeners, services: services)
+            let projects = (try? await Ports.localServices(among: listeners, services: services, console: model.console)) ?? [:]
+            rows = mergeServices(listeners: listeners, services: services, projects: projects)
             error = nil
         } catch is CancellationError {
         } catch {

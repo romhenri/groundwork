@@ -76,22 +76,41 @@ public enum Ports {
         Command("lsof", "-a", "-d", "cwd", "-p", pids.map(String.init).joined(separator: ","), "-F", "pn")
     }
 
-    /// PIDs of the person's own apps (a front end, a back end...): processes started from a project folder.
+    /// The person's own apps (a front end, a back end...), as PID and project name: processes started from a project folder.
     /// brew services are left out, whatever folder they run in.
     @MainActor
     public static func localServices(among listeners: [Listener], services: [BrewService], home: String = NSHomeDirectory(),
-                                     console: Console) async throws -> Set<Int32> {
+                                     isRepository: (String) -> Bool = { FileManager.default.fileExists(atPath: $0 + "/.git") },
+                                     console: Console) async throws -> [Int32: String] {
         let pids = Set(listeners.map(\.pid)).subtracting(services.compactMap(\.pid)).sorted()
-        guard !pids.isEmpty else { return [] }
+        guard !pids.isEmpty else { return [:] }
         // lsof exits 1 when any PID is gone or unreadable, and still reports the others.
         let out = try await console.run(foldersCommand(pids: pids), quiet: true)
         guard out.exitCode != nil else { throw CancellationError() }
         let folders = parseFolders(out.stdout).filter { isProjectFolder($0.value, home: home) }
-        guard !folders.isEmpty else { return [] }
+        guard !folders.isEmpty else { return [:] }
         let ps = try await console.run(executablesCommand(pids: folders.keys.sorted()), quiet: true)
         guard ps.exitCode != nil else { throw CancellationError() }
         let executables = parseExecutables(ps.stdout)
-        return Set(folders.filter { pid, folder in !isInstalledApp(executables[pid] ?? "", folder: folder) }.keys)
+        return folders.filter { pid, folder in !isInstalledApp(executables[pid] ?? "", folder: folder) }
+            .mapValues { projectName(folder: $0, home: home, isRepository: isRepository) }
+    }
+
+    /// Folder names that say which part of a project runs, but not which project.
+    private static let partNames: Set<String> = [
+        "front", "frontend", "front-end", "back", "backend", "back-end", "api", "app", "web", "website", "site",
+        "server", "client", "mobile", "admin", "src",
+    ]
+
+    /// "shop" for a process run from the root of its repository, "shop/front" from a folder inside it.
+    /// A root called just "front" also gets its parent's name, so separate front and back repositories stay apart.
+    static func projectName(folder: String, home: String, isRepository: (String) -> Bool) -> String {
+        let parts = folder.dropFirst(home.count + 1).split(separator: "/").map(String.init)
+        guard let last = parts.last else { return folder }
+        let root = parts.indices.reversed().first { isRepository(([home] + parts[...$0]).joined(separator: "/")) } ?? parts.count - 1
+        var name = parts[root]
+        if root > 0, partNames.contains(name.lowercased()) { name = parts[root - 1] + "/" + name }
+        return root == parts.count - 1 ? name : name + "/" + last
     }
 
     public static func executablesCommand(pids: [Int32]) -> Command {

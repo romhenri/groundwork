@@ -78,8 +78,8 @@ final class AppModel {
     private(set) var outdated: Int?
     private(set) var listeners: [Listener]?
     private(set) var runningServices: Int?
-    /// How many of the listening processes are the person's own apps, run from a project folder.
-    private(set) var localServices: Int?
+    /// The listening processes that are the person's own apps, run from a project folder: PID and project name.
+    private(set) var localServices: [Int32: String]?
     private(set) var health: SystemHealth?
     private var refreshing = false
     private var refreshAgain = false
@@ -159,7 +159,7 @@ final class AppModel {
         listeners = try? await Ports.load(console: console)
         let services = (try? await Brew.loadServices(console: console)) ?? []
         runningServices = runningServiceCount(listeners: listeners ?? [], services: services)
-        localServices = try? await Ports.localServices(among: listeners ?? [], services: services, console: console).count
+        localServices = try? await Ports.localServices(among: listeners ?? [], services: services, console: console)
         if let all = try? await Packages.loadAll(console: console, npm: isInstalled("npm") == true, pipx: false) {
             outdated = all.packages.filter(\.isOutdated).count
         }
@@ -212,7 +212,7 @@ struct MenuSummary: View {
                 ForEach(listeners.prefix(6)) { l in
                     HStack {
                         Text(String(l.port)).font(.mono()).frame(width: 52, alignment: .leading)
-                        Text(l.process).lineLimit(1)
+                        Text(model.localServices?[l.pid] ?? l.process).lineLimit(1).help(l.process)
                         Spacer()
                         Button { NSWorkspace.shared.open(l.url) } label: { Image(systemName: "safari") }.buttonStyle(.borderless)
                     }

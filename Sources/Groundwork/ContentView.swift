@@ -220,8 +220,8 @@ struct OverviewView: View {
                          valueColor: model.health.map { healthColor($0.score) }) { select(.system) }
                     Card(title: "Services", symbol: "network",
                          value: model.runningServices.map(String.init) ?? "…",
-                         detail: servicesDetail(local: model.localServices), warn: false,
-                         valueColor: model.localServices.map { localServicesColor($0) }) { select(.services) }
+                         detail: servicesDetail(local: model.localServices?.count), warn: false,
+                         valueColor: model.localServices.map { localServicesColor($0.count) }) { select(.services) }
                     Card(title: "Keep awake", symbol: model.keepAwake.state == .off ? "cup.and.saucer" : "cup.and.saucer.fill",
                          value: model.keepAwake.state == .off ? String(localized: "Off") : String(localized: "On"),
                          detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false,

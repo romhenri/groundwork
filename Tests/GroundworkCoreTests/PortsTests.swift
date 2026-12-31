@@ -58,13 +58,13 @@ import GroundworkCore
     let runner = FakeRunner([Ports.foldersCommand(pids: [12, 13, 14, 15, 16, 17, 18, 19]): .init(stdout: folders, exitCode: 1),
                              Ports.executablesCommand(pids: [12, 13]): .init(stdout: "   12 node\n   13 next-server (v16.5.1)\n")])
     let local = try await Ports.localServices(among: listeners, services: [BrewService(name: "postgresql@17", status: .started, pid: 97)],
-                                              home: "/Users/dev", console: Console(runner: runner))
-    #expect(local == [12, 13])
+                                              home: "/Users/dev", isRepository: { _ in false }, console: Console(runner: runner))
+    #expect(local == [12: "shop/front", 13: "shop/back"])
 }
 
 @MainActor @Test func noListenersMeansNoLocalServicesAndNoCommand() async throws {
     let runner = FakeRunner()
-    #expect(try await Ports.localServices(among: [], services: [], home: "/Users/dev", console: Console(runner: runner)).isEmpty)
+    #expect(try await Ports.localServices(among: [], services: [], home: "/Users/dev", isRepository: { _ in false }, console: Console(runner: runner)).isEmpty)
     #expect(runner.executed.isEmpty)
 }
 
@@ -83,5 +83,23 @@ import GroundworkCore
     """
     let runner = FakeRunner([Ports.foldersCommand(pids: [21, 22, 23]): .init(stdout: folders),
                              Ports.executablesCommand(pids: [21, 22, 23]): .init(stdout: executables)])
-    #expect(try await Ports.localServices(among: listeners, services: [], home: "/Users/dev", console: Console(runner: runner)) == [22, 23])
+    #expect(try await Ports.localServices(among: listeners, services: [], home: "/Users/dev", isRepository: { _ in false }, console: Console(runner: runner)) == [22: "Dev/api", 23: "desk"])
+}
+
+@MainActor @Test func localServicesAreNamedAfterTheirRepository() async throws {
+    // A repository's root, two parts of one repository, separate front and back repositories, and a folder with no repository.
+    let cases: [(folder: String, name: String)] = [
+        ("Dev/en-math", "en-math"), ("Dev/shop/apps/front", "shop/front"), ("Dev/shop/services/orders", "shop/orders"),
+        ("Dev/blog/frontend", "blog/frontend"), ("Dev/blog/Backend", "blog/Backend"), ("Test/demo", "demo"), ("api", "api"),
+    ]
+    let repositories: Set = ["/Users/dev/Dev/en-math", "/Users/dev/Dev/shop", "/Users/dev/Dev/blog/frontend", "/Users/dev/Dev/blog/Backend"]
+    let pids = cases.indices.map { Int32($0 + 1) }
+    let listeners = pids.map { Listener(port: 3000 + Int($0), process: "node", pid: $0, user: "dev", addresses: ["*"]) }
+    let folders = zip(pids, cases).map { "p\($0)\nfcwd\nn/Users/dev/\($1.folder)\n" }.joined()
+    let runner = FakeRunner([Ports.foldersCommand(pids: pids): .init(stdout: folders),
+                             Ports.executablesCommand(pids: pids): .init(stdout: pids.map { "\($0) node\n" }.joined())])
+    let names = try await Ports.localServices(among: listeners, services: [], home: "/Users/dev",
+                                              isRepository: { repositories.contains($0) }, console: Console(runner: runner))
+    #expect(names == Dictionary(uniqueKeysWithValues: zip(pids, cases.map(\.name))))
+    #expect(mergeServices(listeners: listeners, services: [], projects: names).map(\.project) == cases.map(\.name))
 }

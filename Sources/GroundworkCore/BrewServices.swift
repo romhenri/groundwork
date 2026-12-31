@@ -51,10 +51,13 @@ extension Brew {
 public struct ServiceRow: Identifiable, Equatable, Sendable {
     public let listener: Listener?
     public let service: BrewService?
+    /// Name of the person's project this process runs, e.g. "shop/front"; nil for everything else.
+    public let project: String?
 
-    public init(listener: Listener?, service: BrewService?) {
+    public init(listener: Listener?, service: BrewService?, project: String? = nil) {
         self.listener = listener
         self.service = service
+        self.project = project
     }
 
     public var id: String { listener?.id ?? "service:\(service?.name ?? "")" }
@@ -66,9 +69,10 @@ public func runningServiceCount(listeners: [Listener], services: [BrewService]) 
 }
 
 /// Listeners first (by port, each joined to the brew service with the same PID), then services with no port.
-public func mergeServices(listeners: [Listener], services: [BrewService]) -> [ServiceRow] {
+/// `projects` names the person's own apps by PID, from `Ports.localServices`.
+public func mergeServices(listeners: [Listener], services: [BrewService], projects: [Int32: String] = [:]) -> [ServiceRow] {
     let byPid = Dictionary(services.compactMap { s in s.pid.map { ($0, s) } }, uniquingKeysWith: { a, _ in a })
-    let rows = listeners.map { ServiceRow(listener: $0, service: byPid[$0.pid]) }
+    let rows = listeners.map { ServiceRow(listener: $0, service: byPid[$0.pid], project: projects[$0.pid]) }
     let listening = Set(listeners.map(\.pid))
     let idle = services.filter { s in s.pid.map { !listening.contains($0) } ?? true }
     return rows + idle.map { ServiceRow(listener: nil, service: $0) }
