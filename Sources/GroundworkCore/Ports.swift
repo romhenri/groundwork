@@ -86,7 +86,34 @@ public enum Ports {
         // lsof exits 1 when any PID is gone or unreadable, and still reports the others.
         let out = try await console.run(foldersCommand(pids: pids), quiet: true)
         guard out.exitCode != nil else { throw CancellationError() }
-        return Set(parseFolders(out.stdout).filter { isProjectFolder($0.value, home: home) }.keys)
+        let folders = parseFolders(out.stdout).filter { isProjectFolder($0.value, home: home) }
+        guard !folders.isEmpty else { return [] }
+        let ps = try await console.run(executablesCommand(pids: folders.keys.sorted()), quiet: true)
+        guard ps.exitCode != nil else { throw CancellationError() }
+        let executables = parseExecutables(ps.stdout)
+        return Set(folders.filter { pid, folder in !isInstalledApp(executables[pid] ?? "", folder: folder) }.keys)
+    }
+
+    public static func executablesCommand(pids: [Int32]) -> Command {
+        Command("ps", "-ww", "-o", "pid=,comm=", "-p", pids.map(String.init).joined(separator: ","))
+    }
+
+    /// Lines of "<pid> <executable>"; the executable may contain spaces.
+    static func parseExecutables(_ text: String) -> [Int32: String] {
+        var executables: [Int32: String] = [:]
+        for line in text.split(separator: "\n") {
+            let parts = line.split(separator: " ", maxSplits: 1, omittingEmptySubsequences: true)
+            guard parts.count == 2, let pid = Int32(parts[0]) else { continue }
+            executables[pid] = parts[1].trimmingCharacters(in: .whitespaces)
+        }
+        return executables
+    }
+
+    /// An editor such as Godot runs in the project's folder too, but from an app bundle outside it.
+    /// Python is the exception: its interpreter lives in a Python.app, so a back end in Python looks like an app.
+    static func isInstalledApp(_ executable: String, folder: String) -> Bool {
+        guard executable.contains(".app/Contents/"), !executable.contains("/Python.app/") else { return false }
+        return !executable.hasPrefix(folder + "/")
     }
 
     /// Fields: p<pid>, f<fd>, n<working directory>.
