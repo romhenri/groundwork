@@ -42,7 +42,9 @@ struct ContentView: View {
         }
         .onAppear { NSApplication.shared.setActivationPolicy(.regular) }
         .onDisappear { NSApplication.shared.setActivationPolicy(.accessory) }
-        .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in ActionSheet(flow: flow) }
+        .sheet(item: $model.flow, onDismiss: model.flowClosed) { flow in
+            ActionSheet(flow: flow, runInBackground: model.flowCard.map { card in { model.runInBackground(flow, card: card) } })
+        }
         .tint(.clay)
     }
 

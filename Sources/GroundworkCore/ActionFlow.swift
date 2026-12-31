@@ -111,6 +111,12 @@ public final class ActionFlow: Identifiable {
         await execute()
     }
 
+    /// Runs the real command once nothing is left to ask: a non-destructive action, or a confirmed preview.
+    /// Does nothing for a destructive action that hasn't been previewed.
+    public func run() async {
+        if phase == .ready, !action.isDestructive { await start() } else { await confirm() }
+    }
+
     public func decline() {
         if case .confirm = phase { phase = .cancelled }
     }

@@ -137,11 +137,17 @@ struct EstimateList: View {
     @State private var estimates: [String: Estimate] = [:]
     @State private var errors: [String: String] = [:]
     @State private var busy: Set<String> = []
-    @State private var ran: Set<String> = []
 
     var body: some View {
         GroupBox {
             VStack(alignment: .leading, spacing: 0) {
+                if let run = model.runs.flow(batchCard) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Clear all").font(.headline)
+                        RunStatus(flow: run) { model.runs.stop(batchCard) }
+                    }
+                    Divider().padding(.vertical, 8)
+                }
                 ForEach(entries) { entry in
                     row(entry)
                     if entry.id != entries.last?.id { Divider().padding(.vertical, 8) }
@@ -160,13 +166,13 @@ struct EstimateList: View {
                 Button("Estimate all") { Task { for e in entries where e.estimate != nil { await estimate(e) } } }
                     .controlSize(.small).disabled(!busy.isEmpty)
                 Button("Clear all…") { Task { await clearAll() } }
-                    .controlSize(.small).disabled(!busy.isEmpty || !entries.contains(where: runsHere))
+                    .controlSize(.small).disabled(!busy.isEmpty || isRunningAny || !entries.contains(where: runsHere))
                     .help("Estimates what is missing, then asks once before running every cleanup that doesn't need Terminal")
             }
         }
-        // A finished run makes its estimate stale.
-        .onChange(of: model.flow == nil) { _, closed in
-            if closed { for id in ran { estimates[id] = nil }; ran = [] }
+        // A run makes its estimate stale.
+        .onChange(of: model.runs.running) { _, running in
+            for id in running { estimates[id] = nil }
         }
     }
 
@@ -180,12 +186,14 @@ struct EstimateList: View {
                 Spacer()
                 ProgressView().controlSize(.small).opacity(busy.contains(entry.id) ? 1 : 0) // fixed space: buttons never shift
                 if entry.estimate != nil {
-                    Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id))
+                    Button("Estimate") { Task { await estimate(entry) } }.disabled(busy.contains(entry.id) || model.runs.running.contains(entry.id))
                 }
-                runButton(entry)
+                runButton(entry).disabled(busy.contains(entry.id) || model.runs.running.contains(entry.id))
             }
             CommandBox(command: entry.command)
-            if let error = errors[entry.id] {
+            if let run = model.runs.flow(entry.id) {
+                RunStatus(flow: run) { model.runs.stop(entry.id) }
+            } else if let error = errors[entry.id] {
                 Label(error, systemImage: "xmark.octagon").font(.callout).foregroundStyle(Color.danger)
             } else if let e = estimates[entry.id] {
                 if e.isEmpty {
@@ -205,13 +213,18 @@ struct EstimateList: View {
     @ViewBuilder private func runButton(_ entry: EstimateEntry) -> some View {
         let e = estimates[entry.id]
         if let e, let action = entry.action(e) {
-            Button("Run…") { ran = [entry.id]; model.perform(action) }.disabled(e.isEmpty)
+            Button("Run…") { model.perform(action, card: entry.id) }.disabled(e.isEmpty)
         } else if !runsHere(entry) {
-            Button("Open in Terminal") { model.perform(openInTerminal(entry.command)) }
+            Button("Open in Terminal") { model.perform(openInTerminal(entry.command), card: entry.id) }
         } else {
             Button("Run…") {}.disabled(true).help("Estimate first to see what will be removed")
         }
     }
+
+    /// "Clear all" reports at the top of the list, under its own id.
+    private var batchCard: String { "all-" + symbol }
+
+    private var isRunningAny: Bool { entries.contains { model.runs.running.contains($0.id) } }
 
     /// False for cleanups that only run in Terminal, where Mole asks what to remove.
     private func runsHere(_ entry: EstimateEntry) -> Bool {
@@ -223,16 +236,18 @@ struct EstimateList: View {
         let runnable = entries.filter(runsHere)
         for entry in runnable where estimates[entry.id] == nil { await estimate(entry) }
         let cleanups = runnable.compactMap { entry in
-            estimates[entry.id].flatMap { e in entry.action(e).map { (action: $0, estimate: e) } }
+            estimates[entry.id].flatMap { e in entry.action(e).map { (id: entry.id, action: $0, estimate: e) } }
         }
-        // Another sheet may have opened while estimating.
-        guard model.flow == nil, let batch = Action.batch(title: String(localized: "Clear all"), cleanups) else { return }
-        ran = Set(runnable.map(\.id))
-        model.perform(batch)
+        // Another sheet may have opened, or a cleanup started, while estimating.
+        guard model.flow == nil, !isRunningAny, let batch = Action.batch(title: String(localized: "Clear all"), cleanups.map { ($0.action, $0.estimate) }) else { return }
+        model.perform(batch, card: batchCard, including: Set(cleanups.filter { !$0.estimate.isEmpty }.map(\.id)))
     }
 
     private func estimate(_ entry: EstimateEntry) async {
         guard let measure = entry.estimate else { return }
+        guard !model.runs.running.contains(entry.id) else { return } // "Estimate all" may reach it mid-run
+        model.runs.clear(entry.id)
+        model.runs.clear(batchCard)
         busy.insert(entry.id)
         defer { busy.remove(entry.id) }
         do {
@@ -241,6 +256,29 @@ struct EstimateList: View {
         } catch is CancellationError {
         } catch {
             errors[entry.id] = "\(error)"
+        }
+    }
+}
+
+/// A background run on its card: progress with Stop, then how it ended.
+private struct RunStatus: View {
+    let flow: ActionFlow
+    let stop: () -> Void
+
+    var body: some View {
+        switch flow.phase {
+        case .finished(let summary):
+            Label(summary, systemImage: "checkmark.circle.fill").foregroundStyle(Color.success)
+        case .failed(let message):
+            Label(message, systemImage: "xmark.octagon.fill").foregroundStyle(Color.danger)
+        case .cancelled:
+            Label("Cancelled.", systemImage: "stop.circle").foregroundStyle(Color.warning)
+        case .ready, .previewing, .confirm, .running:
+            HStack {
+                ProgressView().controlSize(.small)
+                Text("Running… see live output in the Console.").foregroundStyle(.secondary)
+                Button("Stop", role: .cancel, action: stop).controlSize(.small)
+            }
         }
     }
 }

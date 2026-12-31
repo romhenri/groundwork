@@ -83,11 +83,11 @@ A page for [Mole](https://github.com/tw93/Mole) itself: its banner, version and 
 | `mo slim` | The Intel half of universal apps | Estimate, then Open in Terminal |
 | `mo uninstall` | Apps you no longer use, with their support files | Open in Terminal |
 
-**Estimate** runs the dry-run and shows how many GB would be freed, with the full item list. **Run…** confirms with that same estimate, without running the dry-run twice. Mole only lets you pick installers, apps to slim and apps to uninstall in a real terminal, so those open Terminal with the command.
+**Estimate** runs the dry-run and shows how many GB would be freed, with the full item list. **Run…** confirms with that same estimate, without running the dry-run twice, then closes and keeps running in the background: the command's card shows the progress, a Stop button and the result, and you can keep using the app. Mole only lets you pick installers, apps to slim and apps to uninstall in a real terminal, so those open Terminal with the command.
 
 #### Targeted cleanups
 
-Below Mole's commands, and at the end of Cleanup: one cache at a time, each with its own tool's command, shown only when that tool is installed: Homebrew downloads (`brew cleanup --prune=all`), npm (`npm cache clean --force`), pip (`pip3 cache purge`), uv (`uv cache clean`), pnpm (`pnpm store prune`), Yarn (`yarn cache clean`) and Docker (`docker system prune -f`). **Estimate** measures the folder or runs the tool's dry-run, **Run…** confirms with that estimate, and **Estimate all** adds up the card. **Clear all…**, next to it on this card and on Mole's commands, estimates what is missing, asks once with everything that would be removed, then runs the cleanups one after another. Cleanups that need Terminal are left out.
+Below Mole's commands, and at the end of Cleanup: one cache at a time, each with its own tool's command, shown only when that tool is installed: Homebrew downloads (`brew cleanup --prune=all`), npm (`npm cache clean --force`), pip (`pip3 cache purge`), uv (`uv cache clean`), pnpm (`pnpm store prune`), Yarn (`yarn cache clean`) and Docker (`docker system prune -f`). **Estimate** measures the folder or runs the tool's dry-run, **Run…** confirms with that estimate, and **Estimate all** adds up the card. **Clear all…**, next to it on this card and on Mole's commands, estimates what is missing, asks once with everything that would be removed, then runs the cleanups one after another in the background, with the progress at the top of the card. Cleanups that need Terminal are left out.
 
 ### Menu bar
 

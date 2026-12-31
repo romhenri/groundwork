@@ -48,6 +48,11 @@ final class AppModel {
     var module: Module? = .overview
     /// The action whose sheet is open.
     var flow: ActionFlow?
+    /// The card that opened the sheet, if any: Run then closes the sheet and the card shows the progress.
+    private(set) var flowCard: String?
+    /// For a batch: the other cards whose commands it runs.
+    private var flowIncludes: Set<String> = []
+    let runs = BackgroundRuns()
     /// Actions waiting to open after the current sheet closes (quick maintenance).
     private var queued: [Action] = []
 
@@ -83,9 +88,19 @@ final class AppModel {
     /// The last action's command, so closing an install sheet can re-detect tools.
     private var lastCommand: Command?
 
-    func perform(_ action: Action) {
+    func perform(_ action: Action, card: String? = nil, including: Set<String> = []) {
         lastCommand = action.command
+        flowCard = card
+        flowIncludes = including
         flow = ActionFlow(action, console: console, history: history)
+    }
+
+    func runInBackground(_ flow: ActionFlow, card: String) {
+        guard let run = runs.start(flow, card: card, including: flowIncludes) else { return }
+        Task {
+            await run.value
+            if runs.running.isEmpty { await refreshSummary() }
+        }
     }
 
     /// Runs actions one after another, each with its own sheet, preview and confirmation.
@@ -107,7 +122,7 @@ final class AppModel {
             let next = queued.removeFirst()
             // Let the closing sheet finish dismissing before presenting the next one.
             Task { try? await Task.sleep(for: .milliseconds(300)); perform(next) }
-        } else {
+        } else if runs.running.isEmpty { // otherwise the summary refreshes when the background run ends
             Task { await refreshSummary() }
         }
     }
@@ -190,6 +205,7 @@ struct MenuSummary: View {
                 NSApplication.shared.activate(ignoringOtherApps: true)
                 model.quickMaintenance()
             }
+            .disabled(!model.runs.running.isEmpty) // never two cleanups of the same files at once
             .help("Homebrew cleanup and Mole clean, each previewed before anything is removed")
         }
     }
