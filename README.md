@@ -87,7 +87,7 @@ A page for [Mole](https://github.com/tw93/Mole) itself: its banner, version and 
 
 #### Targeted cleanups
 
-Below Mole's commands, and at the end of Cleanup: one cache at a time, each with its own tool's command, shown only when that tool is installed: Homebrew downloads (`brew cleanup --prune=all`), npm (`npm cache clean --force`), pip (`pip3 cache purge`), uv (`uv cache clean`), pnpm (`pnpm store prune`), Yarn (`yarn cache clean`) and Docker (`docker system prune -f`). **Estimate** measures the folder or runs the tool's dry-run, **Run…** confirms with that estimate, and **Estimate all** adds up the page.
+Below Mole's commands, and at the end of Cleanup: one cache at a time, each with its own tool's command, shown only when that tool is installed: Homebrew downloads (`brew cleanup --prune=all`), npm (`npm cache clean --force`), pip (`pip3 cache purge`), uv (`uv cache clean`), pnpm (`pnpm store prune`), Yarn (`yarn cache clean`) and Docker (`docker system prune -f`). **Estimate** measures the folder or runs the tool's dry-run, **Run…** confirms with that estimate, and **Estimate all** adds up the card. **Clear all…**, next to it on this card and on Mole's commands, estimates what is missing, asks once with everything that would be removed, then runs the cleanups one after another. Cleanups that need Terminal are left out.
 
 ### Menu bar
 
