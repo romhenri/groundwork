@@ -94,7 +94,7 @@
 "brew: %@" = "brew: %@";
 "listening" = "escutando";
 "Address" = "Endereço";
-"Open localhost:%@" = "Abrir localhost:%@";
+"Open %@" = "Abrir %@";
 "Stop %@…" = "Parar %@…";
 "Nothing is listening" = "Nenhuma porta em uso";
 "Port or process" = "Porta ou processo";

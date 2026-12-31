@@ -103,3 +103,16 @@ import GroundworkCore
     #expect(names == Dictionary(uniqueKeysWithValues: zip(pids, cases.map(\.name))))
     #expect(mergeServices(listeners: listeners, services: [], projects: names).map(\.project) == cases.map(\.name))
 }
+
+@Test func servicesOpenAtAnAddressTheyListenOn() {
+    func location(_ addresses: String...) -> String {
+        let l = Listener(port: 3847, process: "node", pid: 12, user: "dev", addresses: addresses)
+        #expect(l.url.absoluteString == "http://\(l.location)")
+        return l.location
+    }
+    #expect(location("127.0.0.1") == "127.0.0.1:3847")
+    #expect(location("192.168.0.10") == "192.168.0.10:3847")
+    #expect(location("*") == "localhost:3847")
+    #expect(location("[::1]") == "localhost:3847")
+    #expect(location("127.0.0.1", "[::1]") == "localhost:3847")
+}

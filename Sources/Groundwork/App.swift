@@ -214,7 +214,7 @@ struct MenuSummary: View {
                         Text(String(l.port)).font(.mono()).frame(width: 52, alignment: .leading)
                         Text(model.localServices?[l.pid] ?? l.process).lineLimit(1).help(l.process)
                         Spacer()
-                        Button { NSWorkspace.shared.open(l.url) } label: { Image(systemName: "safari") }.buttonStyle(.borderless)
+                        Button { NSWorkspace.shared.open(l.url) } label: { Image(systemName: "safari") }.buttonStyle(.borderless).help("Open \(l.location)")
                     }
                     .font(.callout)
                 }

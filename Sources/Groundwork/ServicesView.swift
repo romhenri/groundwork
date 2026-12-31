@@ -53,7 +53,7 @@ struct ServicesView: View {
                     HStack(spacing: 6) {
                         if let l = r.listener {
                             Button { NSWorkspace.shared.open(l.url) } label: { Image(systemName: "safari") }
-                                .buttonStyle(.borderless).help("Open localhost:\(String(l.port))")
+                                .buttonStyle(.borderless).help("Open \(l.location)")
                         }
                         if let s = r.service { ServiceButtons(service: s) }
                     }
@@ -63,7 +63,7 @@ struct ServicesView: View {
             .contextMenu(forSelectionType: ServiceRow.ID.self) { ids in
                 if let r = rows.first(where: { ids.contains($0.id) }) {
                     if let l = r.listener {
-                        Button("Open localhost:\(String(l.port))") { NSWorkspace.shared.open(l.url) }
+                        Button("Open \(l.location)") { NSWorkspace.shared.open(l.url) }
                         Button("Stop \(l.process)…", role: .destructive) { model.perform(Ports.stop(l)) }
                     }
                     if let s = r.service {

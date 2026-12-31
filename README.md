@@ -67,7 +67,7 @@ One table for Homebrew formulae and casks, global npm packages and pipx apps. Fi
 
 ![Local Services: every listening TCP port with its process, PID, status and address](docs/services.png)
 
-"Who is using port 3000?" answered in one table: every listening TCP port with its process, PID and address, from `lsof`. Homebrew services are merged into the same rows, so "is Postgres running?" and "what is on 5432?" are the same answer. Your own apps go by their project: `shop/front` and `shop/back` instead of two rows called `node`. Double click a row to open `localhost:<port>`, or right click to stop the process (with a confirmation naming it and its PID) or restart the brew service.
+"Who is using port 3000?" answered in one table: every listening TCP port with its process, PID and address, from `lsof`. Homebrew services are merged into the same rows, so "is Postgres running?" and "what is on 5432?" are the same answer. Your own apps go by their project: `shop/front` and `shop/back` instead of two rows called `node`. Double click a row to open it in the browser, at the address it listens on, or right click to stop the process (with a confirmation naming it and its PID) or restart the brew service.
 
 ### Mole
 

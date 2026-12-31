@@ -17,7 +17,15 @@ public struct Listener: Identifiable, Equatable, Sendable {
     }
 
     public var id: String { "\(pid):\(port)" }
-    public var url: URL { URL(string: "http://localhost:\(port)")! }
+    /// Where to open it, e.g. "localhost:3000". An app bound only to 127.0.0.1 or to one network address may not
+    /// answer as localhost, so it opens at the address it listens on.
+    public var location: String { "\(host):\(port)" }
+    public var url: URL { URL(string: "http://\(location)") ?? URL(string: "http://localhost:\(port)")! }
+
+    private var host: String {
+        if addresses.contains(where: ["*", "0.0.0.0", "[::]", "[::1]"].contains) { return "localhost" }
+        return addresses.first { $0.hasPrefix("127.") } ?? addresses.first ?? "localhost"
+    }
 }
 
 /// How crowded the Mac is with the person's own services: more than 3 is a warning, more than 6 is critical.
