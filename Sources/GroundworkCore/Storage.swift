@@ -180,7 +180,7 @@ public struct CleanupTarget: Identifiable, Sendable {
             guard out.exitCode == 0 else { throw CLIError.failed(String(localized: "`\(path.display)` exited with code \(String(out.exitCode ?? -1))")) }
             var url = URL(fileURLWithPath: out.stdout.trimmingCharacters(in: .whitespacesAndNewlines))
             if let sub { url.appendPathComponent(sub) }
-            let bytes = await Task.detached { directorySize(url) }.value
+            let bytes = await Task.detached { [url] in directorySize(url) }.value
             return Estimate(bytes: bytes, items: bytes > 0 ? [url.path] : [], message: confirmation(bytes, name))
         }
     }
