@@ -20,6 +20,15 @@ public struct Listener: Identifiable, Equatable, Sendable {
     public var url: URL { URL(string: "http://localhost:\(port)")! }
 }
 
+/// How crowded the Mac is with the person's own services: more than 3 is a warning, more than 6 is critical.
+public enum LocalServicesLoad: Equatable, Sendable {
+    case normal, warning, critical
+
+    public init(count: Int) {
+        self = count > 6 ? .critical : count > 3 ? .warning : .normal
+    }
+}
+
 /// Who listens on which TCP port, from lsof's field output (`+c 0` keeps full process names).
 public enum Ports {
     public static let command = Command("lsof", "-nP", "-iTCP", "-sTCP:LISTEN", "+c", "0", "-F", "pcLn")

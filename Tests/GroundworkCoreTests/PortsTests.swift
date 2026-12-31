@@ -66,3 +66,7 @@ import GroundworkCore
     #expect(try await Ports.localServices(among: [], services: [], home: "/Users/dev", console: Console(runner: runner)).isEmpty)
     #expect(runner.executed.isEmpty)
 }
+
+@Test func moreThanThreeLocalServicesWarnAndMoreThanSixAreCritical() {
+    #expect([0, 3, 4, 6, 7].map { LocalServicesLoad(count: $0) } == [.normal, .normal, .warning, .warning, .critical])
+}

@@ -156,6 +156,14 @@ func servicesDetail(local: Int?) -> String {
     }
 }
 
+func localServicesColor(_ count: Int) -> Color {
+    switch LocalServicesLoad(count: count) {
+    case .normal: .primary
+    case .warning: .warning
+    case .critical: .danger
+    }
+}
+
 /// Cards for the essentials; each opens its module.
 struct OverviewView: View {
     @Environment(AppModel.self) private var model
@@ -185,7 +193,8 @@ struct OverviewView: View {
                          valueColor: model.health.map { healthColor($0.score) }) { select(.system) }
                     Card(title: "Services", symbol: "network",
                          value: model.runningServices.map(String.init) ?? "…",
-                         detail: servicesDetail(local: model.localServices), warn: false) { select(.services) }
+                         detail: servicesDetail(local: model.localServices), warn: false,
+                         valueColor: model.localServices.map { localServicesColor($0) }) { select(.services) }
                     Card(title: "Keep awake", symbol: "cup.and.saucer",
                          value: model.keepAwake.state == .off ? String(localized: "Off") : String(localized: "On"),
                          detail: model.keepAwake.command?.display ?? String(localized: "From the menu bar"), warn: false) {
