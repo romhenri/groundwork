@@ -43,8 +43,11 @@ struct ContentView: View {
                         case .tool(let id): row(page, symbol: model.toolStore.tool(id)?.symbol ?? "terminal")
                         }
                     }
-                    Button { model.addingTool = true } label: { Label("Add tool…", systemImage: "plus") }
-                        .buttonStyle(.plain).foregroundStyle(.secondary)
+                    // The icon is styled itself, like the rows above: sidebar icons take the tint otherwise.
+                    Button { model.addingTool = true } label: {
+                        Label { Text("Add tool…") } icon: { Image(systemName: "plus").foregroundStyle(.secondary) }
+                    }
+                    .buttonStyle(.plain).foregroundStyle(.secondary)
                 }
             }
             .sheet(isPresented: $model.addingTool) { AddToolSheet() }
